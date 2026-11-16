@@ -1,0 +1,318 @@
+.s-signin {
+  display: flex;
+  flex-wrap: wrap;
+  min-height: 100vh;
+  min-height: 100dvh;
+  color: var(--atm-ink);
+  background: var(--atm-bg);
+}
+.s-signin .hero {
+  flex: 1.35 1 520px;
+  position: relative;
+  overflow: hidden;
+  min-height: 560px;
+  padding: 56px;
+  color: #fff;
+  background:
+    radial-gradient(90% 70% at 100% 100%, rgba(25, 181, 232, 0.55) 0%, rgba(25, 181, 232, 0) 60%),
+    radial-gradient(60% 50% at 85% 0%, rgba(255, 214, 90, 0.35) 0%, rgba(255, 214, 90, 0) 70%),
+    var(--atm-grad);
+}
+.s-signin .brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: relative;
+  z-index: 2;
+}
+.s-signin .mark {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #fff;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 8px 20px -8px rgba(2, 18, 58, 0.6);
+}
+.s-signin .mark i {
+  height: 6px;
+  background: var(--atm-gold);
+}
+.s-signin .mark b {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 15px;
+  color: var(--atm-navy);
+}
+.s-signin .brand-name {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+.s-signin .brand-sub {
+  font-size: 13px;
+  color: #d6e6ff;
+}
+.s-signin .pitch {
+  position: relative;
+  z-index: 2;
+  max-width: 470px;
+  margin-top: 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.s-signin .pitch h1 {
+  margin: 0;
+  font-size: clamp(32px, 4.2vw, 46px);
+  line-height: 1.08;
+  text-shadow: 0 2px 18px rgba(4, 24, 74, 0.35);
+}
+.s-signin .pitch p {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.5;
+  color: #e3eeff;
+}
+.s-signin .pitch ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 16px;
+}
+.s-signin .pitch li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.s-signin .chip {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 18px 30px -14px rgba(2, 18, 58, 0.6);
+}
+.s-signin .chip strong {
+  font-size: 14px;
+}
+.s-signin .chip small {
+  display: block;
+  font-size: 12px;
+  color: #d6e6ff;
+}
+.s-signin .coin {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--atm-grad-gold);
+  color: #4a3500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+}
+.s-signin .stage {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: min(78%, 720px);
+  height: 62%;
+  z-index: 0;
+  pointer-events: none;
+}
+.s-signin .stage canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+/* CSS fallback staircase (no WebGL) */
+.s-signin .plates {
+  position: absolute;
+  right: 30px;
+  bottom: 60px;
+  width: 560px;
+  height: 300px;
+  perspective: 1400px;
+}
+.s-signin .plates > div {
+  position: absolute;
+  inset: 0;
+  transform: rotateX(58deg) rotateZ(-38deg);
+  transform-style: preserve-3d;
+}
+.s-signin .plate {
+  position: absolute;
+  top: 60px;
+  width: 104px;
+  height: 190px;
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0.1));
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow:
+    -1px 1px 0 rgba(255, 255, 255, 0.28),
+    -3px 3px 0 rgba(255, 255, 255, 0.2),
+    -6px 6px 0 rgba(255, 255, 255, 0.12),
+    -34px 34px 44px rgba(2, 18, 58, 0.38);
+  transform: translateZ(var(--z));
+  animation: atm-float 6s ease-in-out infinite;
+}
+.s-signin .plate.gold {
+  background: var(--atm-grad-gold);
+  border-color: #fff0b8;
+  box-shadow:
+    -1px 1px 0 #d99a00,
+    -3px 3px 0 #c98e00,
+    -6px 6px 0 #b57f00,
+    -34px 34px 50px rgba(2, 18, 58, 0.45),
+    0 0 70px rgba(255, 214, 90, 0.6);
+}
+.s-signin .side {
+  flex: 1 1 380px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 48px 32px;
+  background: radial-gradient(70% 50% at 50% 0%, var(--atm-soft) 0%, var(--atm-bg) 70%);
+}
+.s-signin .panel {
+  width: 100%;
+  max-width: 400px;
+  padding: 36px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.s-signin .eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--atm-blue);
+}
+.s-signin .panel h2 {
+  margin: 6px 0;
+  font-size: 28px;
+  letter-spacing: -0.01em;
+}
+.s-signin .panel p {
+  margin: 0;
+  color: var(--atm-muted);
+  line-height: 1.5;
+}
+.s-signin ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.s-signin ol li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+}
+.s-signin ol span {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--atm-soft);
+  color: var(--atm-blue);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+}
+.s-signin ol li:last-child span {
+  background: #fff3cc;
+  color: #6b4e00;
+}
+.s-signin form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  position: relative;
+  z-index: 1;
+}
+.s-signin label {
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.s-signin .err {
+  color: #b3261e;
+  font-size: 14px;
+  font-weight: 600;
+}
+.s-signin .foot {
+  margin: 0;
+  max-width: 400px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--atm-muted);
+}
+.s-signin .panel > * {
+  position: relative;
+  z-index: 1;
+}
+
+@media (max-width: 760px) {
+  .s-signin .hero {
+    padding: 28px 22px 250px;
+    min-height: 0;
+  }
+  .s-signin .pitch {
+    margin-top: 36px;
+  }
+  .s-signin .pitch p {
+    font-size: 17px;
+  }
+  .s-signin .chip {
+    display: none;
+  }
+  .s-signin .stage {
+    width: 100%;
+    height: 260px;
+  }
+  .s-signin .plates {
+    transform: scale(0.6);
+    transform-origin: bottom right;
+    right: 0;
+    bottom: 10px;
+  }
+  .s-signin .side {
+    padding: 28px 16px 40px;
+  }
+  .s-signin .panel {
+    padding: 28px 22px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .s-signin .plate {
+    animation: none;
+  }
+}

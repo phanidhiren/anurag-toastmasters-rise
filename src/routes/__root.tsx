@@ -83,14 +83,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "ATM Rise" },
       { name: "description", content: "Club tracker for Anurag Toastmasters Club" },
-      { name: "author", content: "Lovable" },
+      { name: "author", content: "Anurag Toastmasters Club" },
+      { name: "theme-color", content: "#0B55C7" },
       { property: "og:title", content: "ATM Rise" },
       { property: "og:description", content: "Club tracker for Anurag Toastmasters Club" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Source+Sans+3:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap",
+      },
       {
         rel: "stylesheet",
         href: appCss,
