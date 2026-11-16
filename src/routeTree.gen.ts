@@ -10,43 +10,154 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as HomeRouteImport } from './routes/home'
+import { Route as AppRouteImport } from './routes/_app'
+import { Route as WelcomeRouteImport } from './routes/welcome'
+import { Route as AppDcpRouteImport } from './routes/_app/dcp'
+import { Route as AppFeedbackRouteImport } from './routes/_app/feedback'
+import { Route as AppHomeRouteImport } from './routes/_app/home'
+import { Route as AppJourneyRouteImport } from './routes/_app/journey'
+import { Route as AppPointsRouteImport } from './routes/_app/points'
+import { Route as AppRolesRouteImport } from './routes/_app/roles'
+import { Route as AppStandingRouteImport } from './routes/_app/standing'
+import { Route as AppSubmitRouteImport } from './routes/_app/submit'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const HomeRoute = HomeRouteImport.update({
+const AppRoute = AppRouteImport.update({
+  id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WelcomeRoute = WelcomeRouteImport.update({
+  id: '/welcome',
+  path: '/welcome',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppDcpRoute = AppDcpRouteImport.update({
+  id: '/dcp',
+  path: '/dcp',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppFeedbackRoute = AppFeedbackRouteImport.update({
+  id: '/feedback',
+  path: '/feedback',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppHomeRoute = AppHomeRouteImport.update({
   id: '/home',
   path: '/home',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
+} as any)
+const AppJourneyRoute = AppJourneyRouteImport.update({
+  id: '/journey',
+  path: '/journey',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPointsRoute = AppPointsRouteImport.update({
+  id: '/points',
+  path: '/points',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRolesRoute = AppRolesRouteImport.update({
+  id: '/roles',
+  path: '/roles',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppStandingRoute = AppStandingRouteImport.update({
+  id: '/standing',
+  path: '/standing',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSubmitRoute = AppSubmitRouteImport.update({
+  id: '/submit',
+  path: '/submit',
+  getParentRoute: () => AppRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/home': typeof HomeRoute
+  '/welcome': typeof WelcomeRoute
+  '/dcp': typeof AppDcpRoute
+  '/feedback': typeof AppFeedbackRoute
+  '/home': typeof AppHomeRoute
+  '/journey': typeof AppJourneyRoute
+  '/points': typeof AppPointsRoute
+  '/roles': typeof AppRolesRoute
+  '/standing': typeof AppStandingRoute
+  '/submit': typeof AppSubmitRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/home': typeof HomeRoute
+  '/welcome': typeof WelcomeRoute
+  '/dcp': typeof AppDcpRoute
+  '/feedback': typeof AppFeedbackRoute
+  '/home': typeof AppHomeRoute
+  '/journey': typeof AppJourneyRoute
+  '/points': typeof AppPointsRoute
+  '/roles': typeof AppRolesRoute
+  '/standing': typeof AppStandingRoute
+  '/submit': typeof AppSubmitRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/home': typeof HomeRoute
+  '/_app': typeof AppRouteWithChildren
+  '/welcome': typeof WelcomeRoute
+  '/_app/dcp': typeof AppDcpRoute
+  '/_app/feedback': typeof AppFeedbackRoute
+  '/_app/home': typeof AppHomeRoute
+  '/_app/journey': typeof AppJourneyRoute
+  '/_app/points': typeof AppPointsRoute
+  '/_app/roles': typeof AppRolesRoute
+  '/_app/standing': typeof AppStandingRoute
+  '/_app/submit': typeof AppSubmitRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/home'
+  fullPaths:
+    | '/'
+    | '/welcome'
+    | '/dcp'
+    | '/feedback'
+    | '/home'
+    | '/journey'
+    | '/points'
+    | '/roles'
+    | '/standing'
+    | '/submit'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/home'
-  id: '__root__' | '/' | '/home'
+  to:
+    | '/'
+    | '/welcome'
+    | '/dcp'
+    | '/feedback'
+    | '/home'
+    | '/journey'
+    | '/points'
+    | '/roles'
+    | '/standing'
+    | '/submit'
+  id:
+    | '__root__'
+    | '/'
+    | '/_app'
+    | '/welcome'
+    | '/_app/dcp'
+    | '/_app/feedback'
+    | '/_app/home'
+    | '/_app/journey'
+    | '/_app/points'
+    | '/_app/roles'
+    | '/_app/standing'
+    | '/_app/submit'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  HomeRoute: typeof HomeRoute
+  AppRoute: typeof AppRouteWithChildren
+  WelcomeRoute: typeof WelcomeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -58,19 +169,107 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/home': {
-      id: '/home'
+    '/_app': {
+      id: '/_app'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/welcome': {
+      id: '/welcome'
+      path: '/welcome'
+      fullPath: '/welcome'
+      preLoaderRoute: typeof WelcomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app/dcp': {
+      id: '/_app/dcp'
+      path: '/dcp'
+      fullPath: '/dcp'
+      preLoaderRoute: typeof AppDcpRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/feedback': {
+      id: '/_app/feedback'
+      path: '/feedback'
+      fullPath: '/feedback'
+      preLoaderRoute: typeof AppFeedbackRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/home': {
+      id: '/_app/home'
       path: '/home'
       fullPath: '/home'
-      preLoaderRoute: typeof HomeRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppHomeRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/journey': {
+      id: '/_app/journey'
+      path: '/journey'
+      fullPath: '/journey'
+      preLoaderRoute: typeof AppJourneyRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/points': {
+      id: '/_app/points'
+      path: '/points'
+      fullPath: '/points'
+      preLoaderRoute: typeof AppPointsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/roles': {
+      id: '/_app/roles'
+      path: '/roles'
+      fullPath: '/roles'
+      preLoaderRoute: typeof AppRolesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/standing': {
+      id: '/_app/standing'
+      path: '/standing'
+      fullPath: '/standing'
+      preLoaderRoute: typeof AppStandingRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/submit': {
+      id: '/_app/submit'
+      path: '/submit'
+      fullPath: '/submit'
+      preLoaderRoute: typeof AppSubmitRouteImport
+      parentRoute: typeof AppRoute
     }
   }
 }
 
+interface AppRouteChildren {
+  AppDcpRoute: typeof AppDcpRoute
+  AppFeedbackRoute: typeof AppFeedbackRoute
+  AppHomeRoute: typeof AppHomeRoute
+  AppJourneyRoute: typeof AppJourneyRoute
+  AppPointsRoute: typeof AppPointsRoute
+  AppRolesRoute: typeof AppRolesRoute
+  AppStandingRoute: typeof AppStandingRoute
+  AppSubmitRoute: typeof AppSubmitRoute
+}
+
+const AppRouteChildren: AppRouteChildren = {
+  AppDcpRoute: AppDcpRoute,
+  AppFeedbackRoute: AppFeedbackRoute,
+  AppHomeRoute: AppHomeRoute,
+  AppJourneyRoute: AppJourneyRoute,
+  AppPointsRoute: AppPointsRoute,
+  AppRolesRoute: AppRolesRoute,
+  AppStandingRoute: AppStandingRoute,
+  AppSubmitRoute: AppSubmitRoute,
+}
+
+const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  HomeRoute: HomeRoute,
+  AppRoute: AppRouteWithChildren,
+  WelcomeRoute: WelcomeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
