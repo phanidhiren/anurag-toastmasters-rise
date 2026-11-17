@@ -30,15 +30,20 @@ export function JourneyPage() {
   return <JourneyView p={profile.data} self />;
 }
 
-/** A member's journey. `self` = the member's own page (goals editable); otherwise a read-only staff view. */
+/**
+ * A member's journey. `self` = the member's own page (goals editable). Staff pages pass
+ * `editGoals` so the VP-Ed team can manage that member's goals too.
+ */
 export function JourneyView({
   p,
   self = false,
+  editGoals = false,
   eyebrow,
   extraTabs,
 }: {
   p: MemberProfile;
   self?: boolean;
+  editGoals?: boolean;
   eyebrow?: string;
   extraTabs?: { label: string; render: () => ReactNode }[];
 }) {
@@ -153,7 +158,7 @@ export function JourneyView({
         ))}
       </div>
 
-      {tab === "Overview" && <Overview p={p} self={self} />}
+      {tab === "Overview" && <Overview p={p} self={self} editGoals={editGoals} />}
       {tab === "Points" && <PointsTab p={p} />}
       {tab === "Roles" && <RolesTab p={p} />}
       {tab === "Pathway" && <PathwayTab p={p} />}
@@ -212,7 +217,7 @@ function StatCards({ p }: { p: MemberProfile }) {
   );
 }
 
-function Overview({ p, self }: { p: MemberProfile; self: boolean }) {
+function Overview({ p, self, editGoals }: { p: MemberProfile; self: boolean; editGoals: boolean }) {
   const max = Math.max(1, ...p.roleCounts.map((r) => r.count));
   return (
     <>
@@ -261,7 +266,11 @@ function Overview({ p, self }: { p: MemberProfile; self: boolean }) {
             </div>
           )}
         </section>
-        {self ? <Goals p={p} /> : <GoalsReadOnly p={p} />}
+        {self || editGoals ? (
+          <Goals p={p} forMember={self ? undefined : p.member.id} />
+        ) : (
+          <GoalsReadOnly p={p} />
+        )}
       </div>
       <section className="card">
         <div className="between">
@@ -299,13 +308,16 @@ function GoalsReadOnly({ p }: { p: MemberProfile }) {
   );
 }
 
-function Goals({ p }: { p: MemberProfile }) {
+function Goals({ p, forMember }: { p: MemberProfile; forMember?: number | undefined }) {
   const save = useSaveGoal();
   const [goal, setGoal] = useState("");
   const add = (e: FormEvent) => {
     e.preventDefault();
     if (goal.trim().length < 2) return;
-    save.mutate({ action: "add", goal: goal.trim() }, { onSuccess: () => setGoal("") });
+    save.mutate(
+      { action: "add", goal: goal.trim(), ...(forMember ? { memberId: forMember } : {}) },
+      { onSuccess: () => setGoal("") },
+    );
   };
   return (
     <section className="card" style={{ flex: "1 1 320px" }}>

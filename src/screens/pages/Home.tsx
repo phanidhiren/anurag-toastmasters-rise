@@ -10,8 +10,8 @@ import {
   TrendingUp,
   UserRound,
 } from "lucide-react";
-import { useLeaderboard, useMe, useMyProfile, useNextSteps } from "@/lib/club/api";
-import { fmtPoints, isStaff, monthName, roleLabel } from "@/lib/club/labels";
+import { useLeaderboard, useMe, useMyProfile, useNextSteps, usePulse } from "@/lib/club/api";
+import { atLeast, fmtDate, fmtPoints, isStaff, monthName, roleLabel } from "@/lib/club/labels";
 import type { MeetingRole } from "@/lib/club/types";
 import { BadgeIcon } from "../parts";
 import { ErrorBox, Loading } from "../AppShell";
@@ -35,8 +35,19 @@ const STEP_ICON = {
 export function HomePage() {
   const me = useMe();
   const user = me.data?.user;
-  if (user && !user.memberId) return <StaffOnlyHome name={user.displayName} />;
-  return <MemberHome />;
+  if (user && !user.memberId)
+    return (
+      <>
+        <StaffOnlyHome name={user.displayName} />
+        <ClubPulse />
+      </>
+    );
+  return (
+    <>
+      <MemberHome />
+      {isStaff(user?.accessLevel) && <ClubPulse />}
+    </>
+  );
 }
 
 function MemberHome() {
@@ -293,5 +304,125 @@ function StaffOnlyHome({ name }: { name: string }) {
         </div>
       </div>
     </section>
+  );
+}
+
+/** VP-Ed team: the club at a glance, with links to whatever needs attention. */
+function ClubPulse() {
+  const me = useMe();
+  const level = me.data?.user.accessLevel;
+  const pulse = usePulse(isStaff(level));
+  const d = pulse.data;
+  const editor = atLeast(level, "editor");
+  if (pulse.error) return <ErrorBox error={pulse.error} />;
+  if (!d) return <Loading height={180} />;
+  const tile = (
+    to: string,
+    value: number | string,
+    label: string,
+    warn = false,
+    search?: Record<string, number>,
+  ) => (
+    <Link to={to} search={search as never} className={`card pulse${warn ? " warn" : ""}`}>
+      <span className="pulse-value">{value}</span>
+      <span className="pulse-label">{label}</span>
+    </Link>
+  );
+  return (
+    <>
+      <h2 className="h2" style={{ margin: "8px 0 0" }}>
+        Club pulse
+      </h2>
+      <div className="pulsegrid">
+        {d.nextPlan &&
+          tile(
+            `/planner/${d.nextPlan.id}`,
+            d.nextPlan.total === 0 ? "No roles" : `${d.nextPlan.open} open`,
+            `${d.nextPlan.meetingNumber ? `#${d.nextPlan.meetingNumber}` : "Next meeting"} · ${fmtDate(d.nextPlan.date)}${d.nextPlan.status === "draft" ? " · draft" : ""}`,
+            d.nextPlan.total === 0 || d.nextPlan.open > 0,
+          )}
+        {editor && !d.nextPlan && tile("/planner", "0", "meetings planned ahead", true)}
+        {tile("/meetings", d.meetingsThisMonth, "meetings this month")}
+        {tile("/members", d.activeMembers, "active members")}
+        {tile(
+          d.firstToCheck ? `/meetings/${d.firstToCheck}` : "/meetings",
+          d.meetingsToCheck,
+          "meetings to check",
+          d.meetingsToCheck > 0,
+        )}
+        {d.awayCount !== null && tile("/checkins", d.awayCount, "away 3+ weeks", d.awayCount > 0)}
+        {d.claimsToApprove !== null &&
+          tile("/access", d.claimsToApprove, "sign-ins to approve", d.claimsToApprove > 0)}
+        {d.updatesToApprove !== null &&
+          tile("/approvals", d.updatesToApprove, "updates to approve", d.updatesToApprove > 0)}
+      </div>
+      <div className="row" style={{ alignItems: "flex-start" }}>
+        <section className="card">
+          <div className="between" style={{ alignItems: "baseline" }}>
+            <h2 style={{ margin: 0 }}>Due a role</h2>
+            <span className="muted small">
+              {d.dueCount > d.dueForRole.length ? `${d.dueCount} members · ` : ""}3+ weeks without
+              one
+            </span>
+          </div>
+          {d.dueForRole.length === 0 ? (
+            <p className="empty">Everyone has had a role in the last three weeks.</p>
+          ) : (
+            <ul className="history">
+              {d.dueForRole.map((m) => (
+                <li key={m.id} style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                  <Link
+                    to="/members/$memberId"
+                    params={{ memberId: String(m.id) }}
+                    className="link"
+                  >
+                    {m.name}
+                  </Link>
+                  <span className="muted small">
+                    {m.days === null ? "No role yet" : `${m.days} days`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <section className="card">
+          <div className="between" style={{ alignItems: "baseline" }}>
+            <h2 style={{ margin: 0 }}>Recent meetings</h2>
+            <Link
+              to="/meetings"
+              className="link small"
+              style={{ display: "inline-flex", alignItems: "center", gap: 4, whiteSpace: "nowrap" }}
+            >
+              All meetings <ArrowRight size={14} />
+            </Link>
+          </div>
+          {d.recentMeetings.length === 0 ? (
+            <p className="empty">No meetings yet.</p>
+          ) : (
+            <ul className="history">
+              {d.recentMeetings.map((m) => (
+                <li key={m.number} style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
+                  <Link
+                    to="/meetings/$meetingNumber"
+                    params={{ meetingNumber: String(m.number) }}
+                    className="link num"
+                  >
+                    #{m.number}
+                  </Link>
+                  <span style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0 }}>
+                    <span>{m.label}</span>
+                    <span className="muted small">
+                      {fmtDate(m.date)} ·{" "}
+                      {m.present > 0 ? `${m.present} present` : `${m.roles} roles`}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+    </>
   );
 }

@@ -2144,3 +2144,38 @@
   color: #7a4cc2;
   font-weight: 700;
 }
+
+/* club pulse (Home, VP-Ed team) */
+.pulsegrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 14px;
+}
+.card.pulse {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 18px;
+  text-decoration: none;
+  color: var(--atm-ink);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.card.pulse:hover {
+  transform: translateY(-2px);
+}
+.card.pulse.warn {
+  background: #fff8e1;
+  border-color: #f5d27a;
+}
+.pulse-value {
+  font-family: var(--atm-display, inherit);
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.pulse-label {
+  font-size: 14px;
+  color: var(--atm-muted);
+}

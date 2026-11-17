@@ -410,6 +410,7 @@ export const saveGoal = createServerFn({ method: "POST" })
       z.object({
         action: z.literal("add"),
         goal: z.string().trim().min(2, "Write a goal first").max(200),
+        memberId: z.number().int().positive().optional(),
       }),
       z.object({
         action: z.literal("status"),
@@ -422,8 +423,16 @@ export const saveGoal = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const s = await import("@/server/club.server");
     const user = await s.resolveUser(context.claims);
-    const memberId = s.requireMember(user);
+    // Members manage their own goals; the VP-Ed team can manage anyone's.
+    const forMember = async (memberId: number | undefined) => {
+      if (memberId && memberId !== user.memberId) {
+        s.requireLevel(user, "editor");
+        return memberId;
+      }
+      return s.requireMember(user);
+    };
     if (data.action === "add") {
+      const memberId = await forMember(data.memberId);
       await s.q(s.db().from("member_goals").insert({ member_id: memberId, goal: data.goal }));
       await s.logActivity(user, {
         action: "goal_added",
@@ -438,7 +447,8 @@ export const saveGoal = createServerFn({ method: "POST" })
         s.db().from("member_goals").select("id, member_id, goal").eq("id", data.goalId).limit(1),
       )
     )[0];
-    if (!goal || goal.member_id !== memberId) throw new s.ClubError("That goal was not found.");
+    if (!goal) throw new s.ClubError("That goal was not found.");
+    const memberId = await forMember(goal.member_id);
     if (data.action === "remove") {
       await s.q(s.db().from("member_goals").delete().eq("id", goal.id));
       await s.logActivity(user, {
@@ -468,10 +478,9 @@ export const saveGoal = createServerFn({ method: "POST" })
       entityId: memberId,
       summary: `Goal ${verb}: ${goal.goal}`,
     });
-    return { summary: data.status === "achieved" ? "Goal achieved. Nice work!" : `Goal ${verb}` };
+    return { summary: `Goal ${verb}` };
   });
 
-/** Role interests, speech requests and confirmed upcoming roles. Own data only. */
 export const getMyRoles = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {

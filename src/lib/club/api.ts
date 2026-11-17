@@ -38,6 +38,7 @@ import {
   getFeedbackInbox,
   getPlan,
   getPlanner,
+  getPulse,
   getReport,
   replyFeedback,
   saveCalendar,
@@ -101,7 +102,7 @@ type UpdateInput = Parameters<typeof submitUpdate>[0]["data"];
 type FeedbackInput = Parameters<typeof sendFeedback>[0]["data"];
 
 export const useSaveGoal = () =>
-  useAction((data: GoalInput) => saveGoal({ data }), ["profile", "next"]);
+  useAction((data: GoalInput) => saveGoal({ data }), ["profile", "next", "member"]);
 export const useSaveMyRoles = () =>
   useAction((data: RolesInput) => saveMyRoles({ data }), ["roles", "next"]);
 export const useSubmitUpdate = () =>
@@ -152,6 +153,7 @@ export const useActivity = (before: number | null) =>
   useQuery({ queryKey: ["activity", before], queryFn: () => getActivity({ data: { before } }) });
 
 const STAFF_REFRESH = [
+  "pulse",
   "members",
   "member",
   "meetings",
@@ -184,6 +186,8 @@ export const useSaveAccess = () =>
 
 // ---------------------------------------------------------------- planner, reports (Phase 2b)
 
+export const usePulse = (enabled: boolean) =>
+  useQuery({ queryKey: ["pulse"], queryFn: () => getPulse(), enabled, staleTime: 30_000 });
 export const usePlanner = () => useQuery({ queryKey: ["planner"], queryFn: () => getPlanner() });
 export const usePlan = (planId: number) =>
   useQuery({ queryKey: ["plan", planId], queryFn: () => getPlan({ data: { planId } }) });
@@ -194,7 +198,7 @@ export const useFeedbackInbox = (enabled: boolean) =>
 export const useReport = (period: string) =>
   useQuery({ queryKey: ["report", period], queryFn: () => getReport({ data: { period } }) });
 
-const PLAN_REFRESH = ["planner", "plan", "checkins", "activity", "next", "roles"];
+const PLAN_REFRESH = ["pulse", "planner", "plan", "checkins", "activity", "next", "roles"];
 type PlanInput = Parameters<typeof savePlan>[0]["data"];
 type CalendarInput = Parameters<typeof saveCalendar>[0]["data"];
 type ReplyInput = Parameters<typeof replyFeedback>[0]["data"];

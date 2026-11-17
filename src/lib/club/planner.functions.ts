@@ -176,6 +176,14 @@ export const adminControl = createServerFn({ method: "POST" })
     return p.setDcpManual(user, data.goal, data.met, data.note);
   });
 
+export const getPulse = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const s = await import("@/server/club.server");
+    const p = await import("@/server/planner.server");
+    return p.clubPulse(await s.resolveUser(context.claims));
+  });
+
 export type ReportData = Awaited<ReturnType<typeof getReport>>;
 export type PlannerData = Awaited<ReturnType<typeof getPlanner>>;
 export type PlanData = Awaited<ReturnType<typeof getPlan>>;

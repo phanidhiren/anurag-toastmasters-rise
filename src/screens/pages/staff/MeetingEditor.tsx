@@ -193,6 +193,8 @@ export interface EditorProps {
   /** paste: only sections found in the message replace what's saved. edit/new: the whole meeting is saved. */
   mode: "paste" | "edit" | "new";
   onDiscard?: () => void;
+  /** Runs after a successful save, before going to the meeting page. */
+  onSaved?: () => void;
 }
 
 export function MeetingEditor({
@@ -201,6 +203,7 @@ export function MeetingEditor({
   existingMeetingNumbers,
   mode,
   onDiscard,
+  onSaved,
 }: EditorProps) {
   const save = useSaveMeeting();
   const navigate = useNavigate();
@@ -314,11 +317,13 @@ export function MeetingEditor({
             : undefined,
       },
       {
-        onSuccess: (r) =>
-          navigate({
+        onSuccess: (r) => {
+          onSaved?.();
+          void navigate({
             to: "/meetings/$meetingNumber",
             params: { meetingNumber: String(r.meetingNumber) },
-          }),
+          });
+        },
       },
     );
   };

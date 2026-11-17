@@ -3,11 +3,14 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   ArrowLeft,
+  Bell,
   Check,
   ChevronDown,
   ChevronUp,
   ClipboardCopy,
+  ClipboardPaste,
   ListPlus,
+  MessageCircle,
   Plus,
   Save,
   Trash2,
@@ -15,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { copyText, whatsappLink } from "@/lib/club/share";
 import { usePlan, useSavePlan } from "@/lib/club/api";
 import type { PlanData } from "@/lib/club/planner.functions";
 import {
@@ -124,6 +128,9 @@ function PlanView({ d }: { d: PlanData }) {
           )}
           {p.status === "confirmed" && (
             <>
+              <Link to="/paste" search={{ plan: p.id }} className="btn">
+                <ClipboardPaste size={16} /> Log this meeting
+              </Link>
               <button
                 type="button"
                 className="btn"
@@ -215,6 +222,7 @@ function RolesEditor({ d }: { d: PlanData }) {
   const [focus, setFocus] = useState<Set<PlannerFocus>>(() => new Set(["interested", "spread"]));
   const [open, setOpen] = useState<string | null>(null);
   const [addRole, setAddRole] = useState<MeetingRole | "">("");
+  const [reminders, setReminders] = useState(false);
   const dirty = JSON.stringify(rows.map(strip)) !== JSON.stringify(initial.map(strip));
 
   // Warn before leaving with unsaved roles.
@@ -321,6 +329,15 @@ function RolesEditor({ d }: { d: PlanData }) {
             <>
               <button type="button" className="btn ghost" onClick={copyAgenda}>
                 <ClipboardCopy size={16} /> Copy agenda
+              </button>
+              <button
+                type="button"
+                className="btn ghost"
+                disabled={dirty}
+                title={dirty ? "Save the roles first" : "A personal message for each role holder"}
+                onClick={() => setReminders(true)}
+              >
+                <Bell size={16} /> Role reminders
               </button>
               <button type="button" className="btn ghost" onClick={autofill}>
                 <Wand2 size={16} /> Fill empty roles
@@ -514,6 +531,7 @@ function RolesEditor({ d }: { d: PlanData }) {
           })}
         </ul>
       )}
+      {reminders && <Reminders d={d} onClose={() => setReminders(false)} />}
       <div className="toolbar">
         <select
           className="select"
@@ -709,5 +727,100 @@ function DetailsForm({ d }: { d: PlanData }) {
         <Save size={16} /> {save.isPending ? "Saving…" : "Save details"}
       </button>
     </section>
+  );
+}
+
+// ---------------------------------------------------------------- role reminders
+
+/** One friendly WhatsApp message per member, listing all their roles at this meeting. */
+function Reminders({ d, onClose }: { d: PlanData; onClose: () => void }) {
+  const p = d.plan;
+  const people = new Map<number, { name: string; phone: string | null; roles: string[] }>();
+  const phoneOf = new Map(d.candidates.map((c) => [c.id, c.phone]));
+  for (const r of d.roles) {
+    if (!r.memberId) continue;
+    const e = people.get(r.memberId) ?? {
+      name: r.memberName ?? "there",
+      phone: phoneOf.get(r.memberId) ?? null,
+      roles: [],
+    };
+    const speech = r.role === "speaker" ? d.speechDetails[r.memberId] : undefined;
+    e.roles.push(
+      `${roleLabel[r.role]}${r.slot ? ` ${r.slot}` : ""}${speech?.projectCode ? ` (${speech.projectCode})` : ""}`,
+    );
+    people.set(r.memberId, e);
+  }
+  const when = `${fmtDate(p.date)}${p.startTime ? ` at ${p.startTime}` : ""}`;
+  const message = (name: string, roles: string[]) =>
+    [
+      `Hi ${name}! 😊 You're ${roles.join(" and ")} at ${p.meetingNumber ? `Meeting #${p.meetingNumber}` : "our next meeting"} on ${when}${p.venue ? `, ${p.venue}` : ""}.`,
+      ...(p.theme ? [`Theme: ${p.theme}.`] : []),
+      "Please reply to confirm, or tell me soon if you can't make it so I can find a swap. Thank you!",
+    ].join(" ");
+  const list = [...people.values()].sort((a, b) => a.name.localeCompare(b.name));
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Role reminders"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <header>
+          <div>
+            <span className="eyebrow">
+              {p.meetingNumber ? `Meeting #${p.meetingNumber}` : "Planned meeting"}
+            </span>
+            <h2 className="h2">Role reminders</h2>
+          </div>
+          <button type="button" className="iconbtn" aria-label="Close" onClick={onClose}>
+            <X size={18} />
+          </button>
+        </header>
+        {list.length === 0 ? (
+          <p className="empty">No members have roles yet.</p>
+        ) : (
+          <ul className="history" style={{ maxHeight: "60vh", overflow: "auto" }}>
+            {list.map((m) => {
+              const text = message(m.name, m.roles);
+              const wa = whatsappLink(m.phone, text);
+              return (
+                <li key={m.name + m.roles.join()}>
+                  <div className="pills" style={{ alignItems: "center" }}>
+                    <strong>{m.name}</strong>
+                    <span className="muted small">{m.roles.join(", ")}</span>
+                    <span
+                      style={{ marginLeft: "auto", display: "flex", gap: 6, alignItems: "center" }}
+                    >
+                      <button
+                        type="button"
+                        className="btn ghost"
+                        onClick={() => copyText(text, `Message for ${m.name} copied`)}
+                      >
+                        <ClipboardCopy size={15} /> Copy
+                      </button>
+                      {wa ? (
+                        <a className="btn" href={wa} target="_blank" rel="noreferrer">
+                          <MessageCircle size={15} /> WhatsApp
+                        </a>
+                      ) : (
+                        <span className="muted small">No phone</span>
+                      )}
+                    </span>
+                  </div>
+                  <span className="muted small">{text}</span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <footer>
+          <button type="button" className="btn" onClick={onClose}>
+            Done
+          </button>
+        </footer>
+      </div>
+    </div>
   );
 }

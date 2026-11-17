@@ -78,6 +78,7 @@ function MemberDetail({ memberId }: { memberId: number }) {
 
       <JourneyView
         p={d.profile}
+        editGoals={editor}
         eyebrow="Member"
         extraTabs={[
           {

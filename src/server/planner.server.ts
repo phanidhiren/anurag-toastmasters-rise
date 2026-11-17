@@ -2,6 +2,7 @@
 // admin controls for Radiant Toastmaster and DCP. Ported from the Floot app.
 import {
   TERM_START_MONTH,
+  atLeast,
   awardLabel,
   currentMonthKey,
   feedbackCategoryLabel,
@@ -374,6 +375,7 @@ export async function planDetail(user: AppUser, planId: number) {
     return {
       id: a.id,
       name: a.displayName,
+      phone: a.phone,
       speakingOptOut: a.speakingOptOut,
       optOutNote: a.optOutNote,
       isNew: a.isNew,
@@ -1177,3 +1179,102 @@ export async function reportData(user: AppUser, asked: string) {
 }
 
 export type ReportData = Awaited<ReturnType<typeof reportData>>;
+
+// ---------------------------------------------------------------- club pulse (Home, staff)
+
+/** The VP-Ed team's at-a-glance numbers for the Home page. Counts only; no heavy lists. */
+export async function clubPulse(user: AppUser) {
+  requireLevel(user, "viewer");
+  const editor = atLeast(user.accessLevel, "editor");
+  const admin = atLeast(user.accessLevel, "admin");
+  const month = currentMonthKey();
+  const today = todayIst();
+  const count = async (table: string, status = "pending") => {
+    const { count: n, error } = await db()
+      .from(table)
+      .select("id", { count: "exact", head: true })
+      .eq("status", status);
+    if (error) throw error;
+    return n ?? 0;
+  };
+  const [data, claims, updates, plans] = await Promise.all([
+    loadClubData(),
+    admin ? count("claim_requests") : Promise.resolve(null),
+    admin ? count("submissions") : Promise.resolve(null),
+    editor
+      ? q<PlanRow[]>(
+          db()
+            .from("meeting_plans")
+            .select("*")
+            .in("status", ["draft", "confirmed"])
+            .gte("plan_date", today)
+            .order("plan_date")
+            .limit(1),
+        )
+      : Promise.resolve([] as PlanRow[]),
+  ]);
+
+  const present = new Set(data.attendance.map((a) => `${a.meeting_id}|${a.member_id}`));
+  const toCheck = data.meetingList.filter(
+    (m) =>
+      m.attendance_recorded &&
+      data.roles.some(
+        (r) => r.meeting_id === m.id && r.member_id && !present.has(`${m.id}|${r.member_id}`),
+      ),
+  );
+  const activity = loadMemberActivity(data);
+  const due = activity
+    .filter((a) => a.daysSinceLastRole === null || a.daysSinceLastRole >= 21)
+    .sort((a, b) => (b.daysSinceLastRole ?? 9999) - (a.daysSinceLastRole ?? 9999));
+
+  let nextPlan: {
+    id: number;
+    meetingNumber: number | null;
+    date: string;
+    status: PlanStatus;
+    open: number;
+    total: number;
+  } | null = null;
+  const np = plans[0];
+  if (np) {
+    const roles = await q<{ member_id: number | null; guest_name: string | null }[]>(
+      db().from("plan_roles").select("member_id, guest_name").eq("plan_id", np.id),
+    );
+    nextPlan = {
+      id: np.id,
+      meetingNumber: np.meeting_number,
+      date: np.plan_date,
+      status: np.status,
+      total: roles.length,
+      open: roles.filter((r) => !r.member_id && !r.guest_name).length,
+    };
+  }
+
+  return {
+    meetingsThisMonth: data.meetingList.filter((m) => m.meeting_date?.startsWith(month)).length,
+    activeMembers: activity.length,
+    meetingsToCheck: toCheck.length,
+    firstToCheck: toCheck.at(-1)?.meeting_number ?? null,
+    claimsToApprove: claims,
+    updatesToApprove: updates,
+    nextPlan,
+    awayCount: editor
+      ? activity.filter((a) => a.daysSinceActive === null || a.daysSinceActive >= 21).length
+      : null,
+    dueForRole: due
+      .slice(0, 6)
+      .map((a) => ({ id: a.id, name: a.fullName, days: a.daysSinceLastRole })),
+    dueCount: due.length,
+    recentMeetings: [...data.meetingList]
+      .filter((m) => m.meeting_date && m.meeting_date <= today)
+      .sort((a, b) => b.meeting_number - a.meeting_number)
+      .slice(0, 4)
+      .map((m) => ({
+        number: m.meeting_number,
+        date: m.meeting_date,
+        label: m.theme || m.type_label || meetingTypeLabel[m.meeting_type],
+        roles: data.roles.filter((r) => r.meeting_id === m.id).length,
+        present: data.attendance.filter((a) => a.meeting_id === m.id).length,
+      })),
+  };
+}

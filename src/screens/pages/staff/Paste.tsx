@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ClipboardPaste, FilePlus2, Sparkles, Wand2 } from "lucide-react";
-import { useMeetingDetail, useMeetings, useMembers } from "@/lib/club/api";
+import { toast } from "sonner";
+import { useMeetingDetail, useMeetings, useMembers, usePlan, useSavePlan } from "@/lib/club/api";
+import type { PlanData } from "@/lib/club/planner.functions";
 import { clubMessageParser, type MeetingDraft, type NameMatch } from "@/lib/club/parser";
 import { ErrorBox, Loading, PageHead, RequireLevel } from "../../AppShell";
 import { MeetingEditor, type EditorMember } from "./MeetingEditor";
@@ -66,6 +68,45 @@ function draftFromDetail(d: Detail): MeetingDraft {
   };
 }
 
+/** A planned meeting turned into a meeting draft. Role holders start as present; adjust after the meeting. */
+function draftFromPlan(d: PlanData, nameOf: Map<number, string>): MeetingDraft {
+  const counters: Record<string, number> = {};
+  const roles = d.roles.filter((r) => r.memberId || r.guestName);
+  const holders = [...new Set(roles.map((r) => r.memberId).filter((x): x is number => x !== null))];
+  const name = (id: number | null, fallback: string | null) =>
+    id ? (nameOf.get(id) ?? fallback ?? "Member") : (fallback ?? "Guest");
+  return {
+    meetingNumber: d.plan.meetingNumber,
+    date: d.plan.date,
+    startTime: d.plan.startTime,
+    theme: d.plan.theme,
+    venue: d.plan.venue,
+    meetingType: d.plan.meetingType,
+    typeLabel: d.plan.typeLabel,
+    roles: roles.map((r) => {
+      const speech = r.role === "speaker" && r.memberId ? d.speechDetails[r.memberId] : undefined;
+      const slot =
+        r.role === "speaker" || r.role === "evaluator"
+          ? (r.slot ?? (counters[r.role] = (counters[r.role] ?? 0) + 1))
+          : null;
+      return {
+        key: `p${r.id}`,
+        role: r.role,
+        slot,
+        name: matched(r.memberId, name(r.memberId, r.memberName ?? r.guestName)),
+        projectCode: speech?.projectCode ?? null,
+        pathName: speech?.pathName ?? null,
+        speechTitle: speech?.speechTitle ?? null,
+      };
+    }),
+    attendance: holders.map((id) => ({ key: `a${id}`, name: matched(id, name(id, null)) })),
+    tableTopics: [],
+    awards: [],
+    noAwards: false,
+    warnings: [],
+  };
+}
+
 const blankDraft = (meetingNumber: number | null): MeetingDraft => ({
   meetingNumber,
   date: null,
@@ -82,11 +123,69 @@ const blankDraft = (meetingNumber: number | null): MeetingDraft => ({
   warnings: [],
 });
 
-export function PastePage({ meeting, isNew }: { meeting: number | null; isNew: boolean }) {
+export function PastePage({
+  meeting,
+  isNew,
+  plan,
+}: {
+  meeting: number | null;
+  isNew: boolean;
+  plan: number | null;
+}) {
   return (
     <RequireLevel level="editor">
-      <Paste editNumber={meeting} isNew={isNew} />
+      {plan ? <FromPlan planId={plan} /> : <Paste editNumber={meeting} isNew={isNew} />}
     </RequireLevel>
+  );
+}
+
+/** Log a meeting that was planned in the Meeting planner, then mark the plan as held. */
+function FromPlan({ planId }: { planId: number }) {
+  const membersQ = useMembers();
+  const meetingsQ = useMeetings();
+  const planQ = usePlan(planId);
+  const savePlan = useSavePlan();
+  const members: EditorMember[] = useMemo(
+    () => (membersQ.data ?? []).map((m) => ({ id: m.id, fullName: m.fullName, status: m.status })),
+    [membersQ.data],
+  );
+  const nameOf = useMemo(() => new Map(members.map((m) => [m.id, m.fullName])), [members]);
+  const existing = useMemo(
+    () => (meetingsQ.data ?? []).map((m) => m.meetingNumber),
+    [meetingsQ.data],
+  );
+  const error = membersQ.error ?? meetingsQ.error ?? planQ.error;
+  return (
+    <>
+      <PageHead eyebrow="VP-Ed" title="Log a planned meeting">
+        Roles come from the plan and role holders start as present. Add everyone else who attended,
+        table topics speakers and winners, then save.
+      </PageHead>
+      {error ? (
+        <ErrorBox error={error} />
+      ) : !membersQ.data || !meetingsQ.data || !planQ.data ? (
+        <Loading height={500} />
+      ) : (
+        <MeetingEditor
+          key={`plan-${planId}`}
+          draft={draftFromPlan(planQ.data, nameOf)}
+          members={members}
+          existingMeetingNumbers={existing}
+          mode="new"
+          onSaved={() =>
+            savePlan.mutate(
+              { action: "set_status", planId, status: "held" },
+              {
+                onError: () =>
+                  toast.error(
+                    "Meeting saved, but the plan couldn't be marked as held. Do it from the planner.",
+                  ),
+              },
+            )
+          }
+        />
+      )}
+    </>
   );
 }
 
