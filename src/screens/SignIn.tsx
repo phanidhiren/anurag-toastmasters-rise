@@ -7,6 +7,7 @@ import { useSession } from "@/lib/session";
 import { RiseScene } from "@/components/three/RiseScene";
 import "./atm.css";
 import "./signin.css";
+import "./fx.css";
 
 function GoogleG() {
   return (
@@ -75,6 +76,12 @@ export function SignIn() {
   return (
     <main className="s-signin">
       <section className="hero">
+        <div className="aurora" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </div>
+        <div className="gridlines" aria-hidden="true" />
         <div className="brand atm-rise">
           <div className="mark" aria-hidden="true">
             <i />
@@ -88,7 +95,7 @@ export function SignIn() {
 
         <div className="pitch">
           <h1 className="atm-display atm-rise" style={{ ["--d" as string]: ".08s" }}>
-            Every role, speech and point. One place to rise.
+            Every role, speech and point. One place to <span className="fx-gold-text">rise.</span>
           </h1>
           <p className="atm-rise" style={{ ["--d" as string]: ".16s" }}>
             Track your Toastmasters journey, pick the roles you want, and see how close you are to
@@ -129,6 +136,9 @@ export function SignIn() {
         </div>
 
         <RiseScene />
+        <span className="hint3d" aria-hidden="true">
+          Tap anywhere here ✦
+        </span>
       </section>
 
       <section className="side">

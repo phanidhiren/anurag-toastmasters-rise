@@ -1,4 +1,5 @@
 // One planned meeting: details, status, and the Role Planner (scored suggestions per role).
+import { celebrate } from "@/components/fx/confetti";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
@@ -88,7 +89,10 @@ function PlanView({ d }: { d: PlanData }) {
   const save = useSavePlan();
   const navigate = useNavigate();
   const setStatus = (status: PlanStatus) =>
-    save.mutate({ action: "set_status", planId: p.id, status });
+    save.mutate(
+      { action: "set_status", planId: p.id, status },
+      { onSuccess: () => status === "confirmed" && celebrate() },
+    );
   return (
     <>
       <Link

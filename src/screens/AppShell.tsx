@@ -33,6 +33,8 @@ import { accessLabel, atLeast, initials, isStaff } from "@/lib/club/labels";
 import type { AccessLevel, AppUser } from "@/lib/club/types";
 import "./atm.css";
 import "./app.css";
+import "./fx.css";
+import { Spotlight } from "@/components/fx/Spotlight";
 
 interface NavItem {
   to: string;
@@ -328,6 +330,7 @@ export function AppShell() {
 
   return (
     <div className="app">
+      <Spotlight />
       <Sidebar user={user} path={path} />
 
       <header className="topbar">
@@ -376,7 +379,9 @@ export function AppShell() {
             </button>
           </div>
         )}
-        <Outlet />
+        <div className="pagefx" key={path}>
+          <Outlet />
+        </div>
         <p className="disclaimer">
           The information on this website is for the sole use of Toastmasters' members, for
           Toastmasters business only. It is not to be used for solicitation and distribution of

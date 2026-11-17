@@ -1,3 +1,4 @@
+import { celebrate } from "@/components/fx/confetti";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Check, Clock, LogOut, Search, UserRound } from "lucide-react";
@@ -141,7 +142,13 @@ export function WelcomePage() {
                 type="button"
                 className="atm-cta"
                 disabled={!selected || submit.isPending}
-                onClick={() => selected && submit.mutate({ memberId: selected })}
+                onClick={() =>
+                  selected &&
+                  submit.mutate(
+                    { memberId: selected },
+                    { onSuccess: () => celebrate({ count: 100 }) },
+                  )
+                }
               >
                 {selectedName ? `I'm ${selectedName}` : "Select your name"}
               </button>

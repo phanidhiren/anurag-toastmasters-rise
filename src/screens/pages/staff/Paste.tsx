@@ -1,3 +1,4 @@
+import { celebrate } from "@/components/fx/confetti";
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ClipboardPaste, FilePlus2, Sparkles, Wand2 } from "lucide-react";
@@ -172,7 +173,8 @@ function FromPlan({ planId }: { planId: number }) {
           members={members}
           existingMeetingNumbers={existing}
           mode="new"
-          onSaved={() =>
+          onSaved={() => {
+            celebrate();
             savePlan.mutate(
               { action: "set_status", planId, status: "held" },
               {
@@ -181,8 +183,8 @@ function FromPlan({ planId }: { planId: number }) {
                     "Meeting saved, but the plan couldn't be marked as held. Do it from the planner.",
                   ),
               },
-            )
-          }
+            );
+          }}
         />
       )}
     </>

@@ -1,4 +1,6 @@
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { CountUp } from "@/components/fx/CountUp";
 import {
   ArrowRight,
   CalendarDays,
@@ -65,6 +67,7 @@ function MemberHome() {
   const rank = b?.myRank && total > 0 ? `#${b.myRank}` : "–";
   const pct = leader > 0 ? Math.min(100, (total / leader) * 100) : 0;
   const nextRole = next.data?.nextRole;
+  const wide = useWide();
 
   const pitch = !b
     ? "Loading your month…"
@@ -76,45 +79,70 @@ function MemberHome() {
 
   return (
     <>
-      <section className="hero atm-sheen">
-        <div className="hero-text">
-          <span className="eyebrow">
-            Radiant Toastmaster race ·{" "}
-            {b ? monthName(b.period === "term" ? b.months[0]!.key : b.period) : "this month"}
-          </span>
-          <h1>
-            {greeting()}
-            {name ? `, ${name}` : ""}.
-          </h1>
-          <p>{pitch}</p>
-          <div className="pills" style={{ gap: 12, marginTop: 6 }}>
-            <Link to="/journey" className="btn light">
-              Open My Journey <ArrowRight size={16} />
-            </Link>
-            <Link to="/roles" className="btn outline-light">
-              Pick a role
-            </Link>
-          </div>
-        </div>
-        <div className="hero-stats">
-          <div className="glasscard glass3d">
-            <span>Points</span>
-            <span className="big">{b ? fmtPoints(total) : "–"}</span>
-            <span>this month</span>
-          </div>
-          <div className="glasscard glass3d" style={{ animationDelay: "-2s" }}>
-            <span>Rank</span>
-            <span className="big">{rank}</span>
-            <span>in the club</span>
-          </div>
-          <div className="glasscard gold glass3d" style={{ animationDelay: "-4s" }}>
-            <span>To #1</span>
-            <span className="big">
-              {b ? gap === 0 && total > 0 ? <Crown size={34} /> : fmtPoints(gap) : "–"}
+      <section className={`hero atm-sheen${wide ? " has-trophy" : ""}`}>
+        <div className="hero-main">
+          <div className="hero-text">
+            <span className="eyebrow">
+              Radiant Toastmaster race ·{" "}
+              {b ? monthName(b.period === "term" ? b.months[0]!.key : b.period) : "this month"}
             </span>
-            <span>{gap === 0 && total > 0 ? "you're on top" : "points to go"}</span>
+            <h1>
+              {greeting()}
+              {name ? (
+                <>
+                  , <span className="fx-gold-text">{name}</span>
+                </>
+              ) : (
+                ""
+              )}
+              .
+            </h1>
+            <p>{pitch}</p>
+            <div className="pills" style={{ gap: 12, marginTop: 6 }}>
+              <Link to="/journey" className="btn light">
+                Open My Journey <ArrowRight size={16} />
+              </Link>
+              <Link to="/roles" className="btn outline-light">
+                Pick a role
+              </Link>
+            </div>
+          </div>
+          <div className="hero-stats">
+            <div className="glasscard glass3d">
+              <span>Points</span>
+              <span className="big">{b ? <CountUp value={total} format={fmtPoints} /> : "–"}</span>
+              <span>this month</span>
+            </div>
+            <div className="glasscard glass3d" style={{ animationDelay: "-2s" }}>
+              <span>Rank</span>
+              <span className="big">{rank}</span>
+              <span>in the club</span>
+            </div>
+            <div className="glasscard gold glass3d" style={{ animationDelay: "-4s" }}>
+              <span>To #1</span>
+              <span className="big">
+                {b ? (
+                  gap === 0 && total > 0 ? (
+                    <Crown size={34} />
+                  ) : (
+                    <CountUp value={gap} format={fmtPoints} />
+                  )
+                ) : (
+                  "–"
+                )}
+              </span>
+              <span>{gap === 0 && total > 0 ? "you're on top" : "points to go"}</span>
+            </div>
           </div>
         </div>
+        {wide && (
+          <div className="trophy-wrap">
+            <Suspense fallback={null}>
+              <TrophyScene leading={gap === 0 && total > 0} />
+            </Suspense>
+            <span className="tag">Click the trophy</span>
+          </div>
+        )}
       </section>
 
       <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -282,9 +310,27 @@ function MemberHome() {
 const nextRoleLabel = (role: MeetingRole, slot: number | null) =>
   `${roleLabel[role]}${slot && (role === "speaker" || role === "evaluator") ? ` ${slot}` : ""}`;
 
+/** Room for the 3D trophy beside the hero text (desktop only). */
+function useWide() {
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1181px)");
+    const on = () => setWide(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  return wide;
+}
+
+const TrophyScene = lazy(() =>
+  import("@/components/three/TrophyScene").then((m) => ({ default: m.TrophyScene })),
+);
+
 function StaffOnlyHome({ name }: { name: string }) {
+  const wide = useWide();
   return (
-    <section className="hero">
+    <section className={`hero atm-sheen${wide ? " has-trophy" : ""}`}>
       <div className="hero-text">
         <span className="eyebrow">VP-Ed team</span>
         <h1>
@@ -303,6 +349,14 @@ function StaffOnlyHome({ name }: { name: string }) {
           </Link>
         </div>
       </div>
+      {wide && (
+        <div className="trophy-wrap">
+          <Suspense fallback={null}>
+            <TrophyScene />
+          </Suspense>
+          <span className="tag">Click the trophy</span>
+        </div>
+      )}
     </section>
   );
 }
@@ -324,7 +378,9 @@ function ClubPulse() {
     search?: Record<string, number>,
   ) => (
     <Link to={to} search={search as never} className={`card pulse${warn ? " warn" : ""}`}>
-      <span className="pulse-value">{value}</span>
+      <span className="pulse-value">
+        {typeof value === "number" ? <CountUp value={value} /> : value}
+      </span>
       <span className="pulse-label">{label}</span>
     </Link>
   );

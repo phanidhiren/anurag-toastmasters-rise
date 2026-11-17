@@ -1,3 +1,4 @@
+import { celebrate } from "@/components/fx/confetti";
 import { useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import {
@@ -294,13 +295,16 @@ function LevelsEditor({ d }: { d: Detail }) {
   const [date, setDate] = useState(todayIst());
   const add = (e: FormEvent) => {
     e.preventDefault();
-    save.mutate({
-      action: "add_level",
-      memberId: m.id,
-      level: Number(level),
-      pathName: path || null,
-      completedOn: date,
-    });
+    save.mutate(
+      {
+        action: "add_level",
+        memberId: m.id,
+        level: Number(level),
+        pathName: path || null,
+        completedOn: date,
+      },
+      { onSuccess: () => celebrate() },
+    );
   };
   return (
     <section className="card">

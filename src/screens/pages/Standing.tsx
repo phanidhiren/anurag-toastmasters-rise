@@ -1,3 +1,4 @@
+import { celebrate } from "@/components/fx/confetti";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { BadgeCheck, Calculator, Crown, Send, X } from "lucide-react";
@@ -312,7 +313,12 @@ function ConfirmRtom({
             onClick={() =>
               save.mutate(
                 { action: "rtom_confirm", monthKey, memberIds: picked },
-                { onSuccess: onClose },
+                {
+                  onSuccess: () => {
+                    onClose();
+                    celebrate({ count: 180 });
+                  },
+                },
               )
             }
           >

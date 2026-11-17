@@ -1,3 +1,4 @@
+import { celebrate } from "@/components/fx/confetti";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Check, Lock, RotateCcw, Trash2 } from "lucide-react";
 import { useMyProfile, useSaveGoal } from "@/lib/club/api";
@@ -340,13 +341,17 @@ function Goals({ p, forMember }: { p: MemberProfile; forMember?: number | undefi
                     : `Mark "${g.goal}" as achieved`
                 }
                 disabled={save.isPending}
-                onClick={() =>
-                  save.mutate({
-                    action: "status",
-                    goalId: g.id,
-                    status: g.status === "achieved" ? "active" : "achieved",
-                  })
-                }
+                onClick={(e) => {
+                  const done = g.status !== "achieved";
+                  const r = e.currentTarget.getBoundingClientRect();
+                  save.mutate(
+                    { action: "status", goalId: g.id, status: done ? "achieved" : "active" },
+                    {
+                      onSuccess: () =>
+                        done && celebrate({ x: r.left + r.width / 2, y: r.top, count: 90 }),
+                    },
+                  );
+                }}
               >
                 {g.status === "achieved" && <Check size={14} strokeWidth={3.5} />}
               </button>

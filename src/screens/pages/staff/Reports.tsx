@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Crown, FileSpreadsheet, FileText } from "lucide-react";
 import { toast } from "sonner";
+import { CountUp } from "@/components/fx/CountUp";
 import { useReport } from "@/lib/club/api";
 import type { ReportData } from "@/lib/club/planner.functions";
 import { currentMonthKey, fmtDate, fmtPoints } from "@/lib/club/labels";
@@ -102,7 +103,9 @@ function ReportView({ r }: { r: ReportData }) {
       <div className="statcards">
         <div className="card stat blue">
           <span>Meetings</span>
-          <span className="big">{h.meetings}</span>
+          <span className="big">
+            <CountUp value={h.meetings} />
+          </span>
           <span>
             {h.averageAttendance === null
               ? "attendance not taken"
@@ -111,17 +114,23 @@ function ReportView({ r }: { r: ReportData }) {
         </div>
         <div className="card stat">
           <span>Speeches</span>
-          <span className="big">{h.speeches}</span>
+          <span className="big">
+            <CountUp value={h.speeches} />
+          </span>
           <span>{h.rolesFilled} roles filled</span>
         </div>
         <div className="card stat">
           <span>Members with points</span>
-          <span className="big">{h.membersWithPoints}</span>
+          <span className="big">
+            <CountUp value={h.membersWithPoints} />
+          </span>
           <span>of {h.activeMembers} active</span>
         </div>
         <div className="card stat gold">
           <span>Levels</span>
-          <span className="big">{h.levelsCompleted}</span>
+          <span className="big">
+            <CountUp value={h.levelsCompleted} />
+          </span>
           <span>
             {h.outsideActivities} outside activities · {h.feedbackReceived} feedback
           </span>
