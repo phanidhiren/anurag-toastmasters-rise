@@ -187,6 +187,7 @@ export const getLeaderboard = createServerFn({ method: "POST" })
         label: L.monthName(mk),
         total: staff ? Math.max(...w.memberIds.map((id) => s.totalFor(points, id, [mk]))) : null,
         names: w.memberIds.map((id) => nameOf.get(id) ?? "Former member"),
+        memberIds: staff ? w.memberIds : [],
         official: w.official,
       }))
       .sort((a, b) => b.monthKey.localeCompare(a.monthKey));
@@ -978,92 +979,8 @@ export const getDcp = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const s = await import("@/server/club.server");
-    const L = await import("@/lib/club/labels");
+    const p = await import("@/server/planner.server");
     const user = await s.resolveUser(context.claims);
     s.requireLevel(user, "member");
-    const today = L.todayIst();
-    const [y, m] = today.split("-").map(Number) as [number, number];
-    const startYear = m >= 7 ? y : y - 1;
-    const yearStart = `${startYear}-07-01`;
-    const yearEnd = `${startYear + 1}-06-30`;
-    const [completions, manual, active] = await Promise.all([
-      s.q<{ level: number }[]>(
-        s
-          .db()
-          .from("level_completions")
-          .select("level")
-          .gte("completed_on", yearStart)
-          .lte("completed_on", yearEnd),
-      ),
-      s.q<{ goal: number; met: boolean; note: string | null }[]>(
-        s.db().from("dcp_manual").select("goal, met, note"),
-      ),
-      s.q<{ id: number }[]>(
-        s.db().from("members").select("id").eq("status", "active").eq("is_demo", false),
-      ),
-    ]);
-    const count = (pred: (l: number) => boolean) => completions.filter((c) => pred(c.level)).length;
-    const l1 = count((l) => l === 1);
-    const l2 = count((l) => l === 2);
-    const l3 = count((l) => l === 3);
-    const l4 = count((l) => l >= 4);
-    type Goal = {
-      goal: number;
-      area: string;
-      title: string;
-      progress: { current: number; target: number } | null;
-      met: boolean;
-      manual: boolean;
-      note: string | null;
-    };
-    const edu = (goal: number, title: string, current: number, target: number): Goal => ({
-      goal,
-      area: "Education",
-      title,
-      progress: { current: Math.max(0, Math.min(current, target)), target },
-      met: current >= target,
-      manual: false,
-      note: null,
-    });
-    const manualGoals = [
-      { goal: 7, area: "Membership", title: "Four new members" },
-      { goal: 8, area: "Membership", title: "Four more new members" },
-      { goal: 9, area: "Training", title: "Four club officers trained in each training period" },
-      {
-        goal: 10,
-        area: "Administration",
-        title: "Membership-renewal dues and officer list submitted on time",
-      },
-    ];
-    const goals: Goal[] = [
-      edu(1, "Four Level 1 awards", l1, 4),
-      edu(2, "Two Level 2 awards", l2, 2),
-      edu(3, "Two more Level 2 awards", l2 - 2, 2),
-      edu(4, "Two Level 3 awards", l3, 2),
-      edu(5, "One Level 4, path completion or DTM award", l4, 1),
-      edu(6, "One more Level 4, path completion or DTM award", l4 - 1, 1),
-      ...manualGoals.map((g) => {
-        const row = manual.find((x) => x.goal === g.goal);
-        return { ...g, progress: null, met: !!row?.met, manual: true, note: row?.note ?? null };
-      }),
-    ];
-    const goalsMet = goals.filter((g) => g.met).length;
-    const activeMembers = active.length;
-    const membersOk = activeMembers >= 20;
-    return {
-      yearLabel: `${startYear}–${String(startYear + 1).slice(2)}`,
-      goals,
-      goalsMet,
-      activeMembers,
-      levels: [
-        { name: "Distinguished", goalsNeeded: 5, reached: goalsMet >= 5 && membersOk },
-        { name: "Select Distinguished", goalsNeeded: 7, reached: goalsMet >= 7 && membersOk },
-        { name: "President's Distinguished", goalsNeeded: 9, reached: goalsMet >= 9 && membersOk },
-        {
-          name: "Smedley Distinguished",
-          goalsNeeded: 10,
-          reached: goalsMet >= 10 && activeMembers >= 25,
-        },
-      ],
-    };
+    return p.loadDcpProgress();
   });

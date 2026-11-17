@@ -1,7 +1,10 @@
 import type {
   AccessLevel,
   AwardType,
+  CalendarKind,
   MeetingRole,
+  MeetingType,
+  PlanStatus,
   MemberStatus,
   OutsideActivityType,
 } from "./types";
@@ -61,6 +64,49 @@ export const outsideLabel: Record<OutsideActivityType, string> = {
   chief_judge: "Chief Judge",
   other: "Other",
 };
+
+export const meetingTypeLabel: Record<MeetingType, string> = {
+  regular: "Regular",
+  open_house: "Open House",
+  contest: "Contest",
+  cafe: "Café",
+  online: "Online",
+  special: "Special",
+};
+
+export const calendarKindLabel: Record<CalendarKind, string> = {
+  exam: "Exams",
+  holiday: "Holiday",
+  college_event: "College event",
+  club_event: "Club event",
+  blocked: "Blocked",
+};
+
+export const planStatusLabel: Record<PlanStatus, string> = {
+  draft: "Draft",
+  confirmed: "Confirmed",
+  held: "Held",
+  cancelled: "Cancelled",
+};
+
+export const planStatusPill: Record<PlanStatus, string> = {
+  draft: "grey",
+  confirmed: "green",
+  held: "",
+  cancelled: "red",
+};
+
+export const feedbackCategoryLabel = {
+  suggestion: "Suggestion",
+  request: "Request",
+  complaint: "Concern",
+  appreciation: "Appreciation",
+} as const;
+export const feedbackStatusLabel = {
+  new: "New",
+  in_progress: "Working on it",
+  done: "Done",
+} as const;
 
 export const memberStatusLabel: Record<MemberStatus, string> = {
   active: "Active",

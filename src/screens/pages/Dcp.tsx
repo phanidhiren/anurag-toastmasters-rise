@@ -1,9 +1,14 @@
-import { Check } from "lucide-react";
-import { useDcp } from "@/lib/club/api";
+import { useState } from "react";
+import { Check, Pencil } from "lucide-react";
+import { useAdminControl, useDcp, useMe } from "@/lib/club/api";
+import { atLeast } from "@/lib/club/labels";
 import { ErrorBox, Loading, PageHead } from "../AppShell";
 
 export function DcpPage() {
   const dcp = useDcp();
+  const me = useMe();
+  const admin = atLeast(me.data?.user.accessLevel, "admin");
+  const [editing, setEditing] = useState<number | null>(null);
   const d = dcp.data;
   return (
     <>
@@ -64,7 +69,7 @@ export function DcpPage() {
                     <strong>{g.title}</strong>
                     {g.progress && (
                       <>
-                        <span className="track" aria-hidden="true">
+                        <span className="track" aria-hidden="true" style={{ flex: "none" }}>
                           <span
                             className="bar"
                             style={{ width: `${(g.progress.current / g.progress.target) * 100}%` }}
@@ -75,12 +80,35 @@ export function DcpPage() {
                         </span>
                       </>
                     )}
-                    {g.manual && (
+                    {g.manual && editing !== g.goal && (
                       <span className="muted small">
                         {g.met ? "Marked done by the VP-Ed team" : "Updated by the VP-Ed team"}
                       </span>
                     )}
-                    {g.note && <span className="muted small">{g.note}</span>}
+                    {g.note && editing !== g.goal && <span className="muted small">{g.note}</span>}
+                    {admin && g.manual && editing !== g.goal && (
+                      <button
+                        type="button"
+                        className="link small"
+                        style={{
+                          alignSelf: "flex-start",
+                          display: "inline-flex",
+                          gap: 6,
+                          alignItems: "center",
+                        }}
+                        onClick={() => setEditing(g.goal)}
+                      >
+                        <Pencil size={13} /> Update this goal
+                      </button>
+                    )}
+                    {admin && g.manual && editing === g.goal && (
+                      <ManualGoalEditor
+                        goal={g.goal}
+                        met={g.met}
+                        note={g.note}
+                        onDone={() => setEditing(null)}
+                      />
+                    )}
                   </div>
                 </li>
               ))}
@@ -89,5 +117,55 @@ export function DcpPage() {
         </>
       )}
     </>
+  );
+}
+
+/** Admins tick the membership, training and admin goals by hand. */
+function ManualGoalEditor({
+  goal,
+  met: initialMet,
+  note: initialNote,
+  onDone,
+}: {
+  goal: number;
+  met: boolean;
+  note: string | null;
+  onDone: () => void;
+}) {
+  const save = useAdminControl();
+  const [met, setMet] = useState(initialMet);
+  const [note, setNote] = useState(initialNote ?? "");
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <label className="switchrow">
+        <input type="checkbox" checked={met} onChange={(e) => setMet(e.target.checked)} />
+        Goal met
+      </label>
+      <input
+        className="input"
+        placeholder="Note (optional), e.g. 4 officers trained in Aug"
+        value={note}
+        maxLength={300}
+        onChange={(e) => setNote(e.target.value)}
+      />
+      <span className="pills">
+        <button
+          type="button"
+          className="btn"
+          disabled={save.isPending}
+          onClick={() =>
+            save.mutate(
+              { action: "dcp_manual", goal, met, note: note.trim() || null },
+              { onSuccess: onDone },
+            )
+          }
+        >
+          {save.isPending ? "Saving…" : "Save"}
+        </button>
+        <button type="button" className="btn ghost" onClick={onDone}>
+          Cancel
+        </button>
+      </span>
+    </div>
   );
 }

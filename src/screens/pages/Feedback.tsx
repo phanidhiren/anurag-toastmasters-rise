@@ -7,8 +7,15 @@ import {
   MessageSquarePlus,
   Send,
 } from "lucide-react";
-import { useMyFeedback, useSendFeedback } from "@/lib/club/api";
-import { fmtDate } from "@/lib/club/labels";
+import {
+  useFeedbackInbox,
+  useMe,
+  useMyFeedback,
+  useReplyFeedback,
+  useSendFeedback,
+} from "@/lib/club/api";
+import type { FeedbackInboxItem } from "@/lib/club/planner.functions";
+import { atLeast, fmtDate } from "@/lib/club/labels";
 import type { FeedbackCategory, FeedbackStatus } from "@/lib/club/types";
 import { ErrorBox, Loading, PageHead } from "../AppShell";
 
@@ -31,6 +38,8 @@ const STATUS: Record<FeedbackStatus, { label: string; pill: string }> = {
 };
 
 export function FeedbackPage() {
+  const me = useMe();
+  const team = atLeast(me.data?.user.accessLevel, "editor");
   const mine = useMyFeedback();
   const send = useSendFeedback();
   const [category, setCategory] = useState<FeedbackCategory>("suggestion");
@@ -157,6 +166,125 @@ export function FeedbackPage() {
           )}
         </section>
       </div>
+      {team && <Inbox />}
     </>
+  );
+}
+
+type InboxFilter = "open" | "all" | "done";
+
+/** The VP-Ed team's inbox: every message, a status and a reply. Anonymous feedback never shows a name. */
+function Inbox() {
+  const inbox = useFeedbackInbox(true);
+  const [filter, setFilter] = useState<InboxFilter>("open");
+  const list = (inbox.data ?? []).filter((f) =>
+    filter === "all" ? true : filter === "done" ? f.status === "done" : f.status !== "done",
+  );
+  const count = (k: InboxFilter) =>
+    (inbox.data ?? []).filter((f) =>
+      k === "all" ? true : k === "done" ? f.status === "done" : f.status !== "done",
+    ).length;
+  return (
+    <section className="card">
+      <div className="between" style={{ alignItems: "center" }}>
+        <div>
+          <span className="eyebrow">VP-Ed team</span>
+          <h2 style={{ margin: 0 }}>Feedback inbox</h2>
+        </div>
+        <div className="seg" role="group" aria-label="Show">
+          {(
+            [
+              ["open", "Open"],
+              ["done", "Done"],
+              ["all", "All"],
+            ] as const
+          ).map(([k, l]) => (
+            <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}>
+              {l}
+              <span className="count">{count(k)}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      {inbox.error ? (
+        <ErrorBox error={inbox.error} />
+      ) : !inbox.data ? (
+        <Loading height={160} />
+      ) : list.length === 0 ? (
+        <p className="empty">
+          {filter === "open" ? "All caught up. No open feedback." : "Nothing here yet."}
+        </p>
+      ) : (
+        <ul className="history">
+          {list.map((f) => (
+            <InboxItem key={f.id} f={f} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function InboxItem({ f }: { f: FeedbackInboxItem }) {
+  const save = useReplyFeedback();
+  const [status, setStatus] = useState<FeedbackStatus>(f.status);
+  const [reply, setReply] = useState(f.reply ?? "");
+  const dirty = status !== f.status || reply.trim() !== (f.reply ?? "");
+  return (
+    <li>
+      <div className="pills" style={{ alignItems: "center" }}>
+        <span className="pill grey">{CATEGORY_LABEL[f.category]}</span>
+        <strong className="small">
+          {f.isAnonymous ? "Anonymous" : (f.authorName ?? "A member")}
+        </strong>
+        <span className={`pill ${STATUS[f.status].pill}`}>{STATUS[f.status].label}</span>
+        <span className="muted small" style={{ marginLeft: "auto" }}>
+          {fmtDate(f.createdAt)}
+        </span>
+      </div>
+      <p style={{ margin: 0, lineHeight: 1.5, whiteSpace: "pre-wrap" }}>{f.message}</p>
+      <label className="field">
+        Reply <span className="hint">The member sees this on their Feedback page</span>
+        <textarea
+          className="textarea"
+          rows={2}
+          maxLength={2000}
+          value={reply}
+          onChange={(e) => setReply(e.target.value)}
+          placeholder="Thanks for this! We'll…"
+        />
+      </label>
+      <div className="toolbar">
+        <select
+          className="select"
+          aria-label="Status"
+          value={status}
+          onChange={(e) => setStatus(e.target.value as FeedbackStatus)}
+        >
+          <option value="new">New</option>
+          <option value="in_progress">Working on it</option>
+          <option value="done">Done</option>
+        </select>
+        <button
+          type="button"
+          className="btn"
+          disabled={!dirty || save.isPending}
+          onClick={() => save.mutate({ feedbackId: f.id, status, reply: reply.trim() || null })}
+        >
+          <Send size={15} />{" "}
+          {save.isPending
+            ? "Saving…"
+            : reply.trim() && reply.trim() !== (f.reply ?? "")
+              ? "Send reply"
+              : "Save"}
+        </button>
+        {f.repliedByName && f.reply && (
+          <span className="muted small">
+            Replied by {f.repliedByName}
+            {f.repliedAt ? ` · ${fmtDate(f.repliedAt)}` : ""}
+          </span>
+        )}
+      </div>
+    </li>
   );
 }

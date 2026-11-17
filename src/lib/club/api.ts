@@ -32,6 +32,17 @@ import {
   saveMeeting,
   saveMember,
 } from "./staff.functions";
+import {
+  adminControl,
+  getCheckins,
+  getFeedbackInbox,
+  getPlan,
+  getPlanner,
+  getReport,
+  replyFeedback,
+  saveCalendar,
+  savePlan,
+} from "./planner.functions";
 
 /** Turns a server error into a sentence a member can read. */
 export function errorText(e: unknown) {
@@ -170,3 +181,35 @@ export const useResolveMeeting = () =>
 export const useDecide = () => useAction((data: DecideInput) => decide({ data }), STAFF_REFRESH);
 export const useSaveAccess = () =>
   useAction((data: AccessInput) => saveAccess({ data }), STAFF_REFRESH);
+
+// ---------------------------------------------------------------- planner, reports (Phase 2b)
+
+export const usePlanner = () => useQuery({ queryKey: ["planner"], queryFn: () => getPlanner() });
+export const usePlan = (planId: number) =>
+  useQuery({ queryKey: ["plan", planId], queryFn: () => getPlan({ data: { planId } }) });
+export const useCheckins = (days: number | null) =>
+  useQuery({ queryKey: ["checkins", days], queryFn: () => getCheckins({ data: { days } }) });
+export const useFeedbackInbox = (enabled: boolean) =>
+  useQuery({ queryKey: ["feedback-inbox"], queryFn: () => getFeedbackInbox(), enabled });
+export const useReport = (period: string) =>
+  useQuery({ queryKey: ["report", period], queryFn: () => getReport({ data: { period } }) });
+
+const PLAN_REFRESH = ["planner", "plan", "checkins", "activity", "next", "roles"];
+type PlanInput = Parameters<typeof savePlan>[0]["data"];
+type CalendarInput = Parameters<typeof saveCalendar>[0]["data"];
+type ReplyInput = Parameters<typeof replyFeedback>[0]["data"];
+type AdminInput = Parameters<typeof adminControl>[0]["data"];
+
+export const useSavePlan = () => useAction((data: PlanInput) => savePlan({ data }), PLAN_REFRESH);
+export const useSaveCalendar = () =>
+  useAction((data: CalendarInput) => saveCalendar({ data }), PLAN_REFRESH);
+export const useReplyFeedback = () =>
+  useAction(
+    (data: ReplyInput) => replyFeedback({ data }),
+    ["feedback-inbox", "feedback", "activity"],
+  );
+export const useAdminControl = () =>
+  useAction(
+    (data: AdminInput) => adminControl({ data }),
+    ["leaderboard", "dcp", "report", "activity", "profile"],
+  );

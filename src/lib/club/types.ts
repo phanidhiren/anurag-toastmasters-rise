@@ -37,6 +37,8 @@ export type MeetingRole =
 export type MeetingType = "regular" | "open_house" | "contest" | "cafe" | "online" | "special";
 /** active = paid-up; not_renewed = paused until they renew; inactive = left the club. */
 export type MemberStatus = "active" | "not_renewed" | "inactive";
+export type CalendarKind = "exam" | "holiday" | "college_event" | "club_event" | "blocked";
+export type PlanStatus = "draft" | "confirmed" | "held" | "cancelled";
 export type OutsideActivityType =
   | "attended_other_club"
   | "saa"

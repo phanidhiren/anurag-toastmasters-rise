@@ -20,6 +20,8 @@ function fixture(): ClubData {
       meeting_date: "2026-10-04",
       theme: null,
       attendance_recorded: true,
+      meeting_type: "regular" as const,
+      type_label: null,
     },
     {
       id: 2,
@@ -27,6 +29,8 @@ function fixture(): ClubData {
       meeting_date: "2026-08-02",
       theme: null,
       attendance_recorded: false,
+      meeting_type: "regular" as const,
+      type_label: null,
     },
     {
       id: 3,
@@ -34,6 +38,8 @@ function fixture(): ClubData {
       meeting_date: "2026-05-01",
       theme: null,
       attendance_recorded: true,
+      meeting_type: "regular" as const,
+      type_label: null,
     },
   ];
   const attendance = [
@@ -53,6 +59,7 @@ function fixture(): ClubData {
         member_id: 1,
         role: "speaker",
         slot: 1,
+        guest_name: null,
         project_code: "L1P2",
         path_name: null,
         speech_title: null,
@@ -64,6 +71,7 @@ function fixture(): ClubData {
         member_id: 2,
         role: "timer",
         slot: null,
+        guest_name: null,
         project_code: null,
         path_name: null,
         speech_title: null,
@@ -75,6 +83,7 @@ function fixture(): ClubData {
         member_id: 2,
         role: "timer",
         slot: null,
+        guest_name: null,
         project_code: null,
         path_name: null,
         speech_title: null,
@@ -85,6 +94,7 @@ function fixture(): ClubData {
         member_id: 1,
         role: "chief_judge",
         slot: null,
+        guest_name: null,
         project_code: null,
         path_name: null,
         speech_title: null,
@@ -96,12 +106,15 @@ function fixture(): ClubData {
         member_id: 1,
         role: "speaker",
         slot: null,
+        guest_name: null,
         project_code: null,
         path_name: null,
         speech_title: null,
       },
     ],
-    awards: [{ meeting_id: 1, member_id: 1, award: "best_speaker", award_label: null }],
+    awards: [
+      { meeting_id: 1, member_id: 1, guest_name: null, award: "best_speaker", award_label: null },
+    ],
     outside: [
       {
         id: 1,

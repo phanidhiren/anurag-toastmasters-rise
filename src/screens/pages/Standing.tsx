@@ -1,14 +1,22 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Calculator, Crown, Send } from "lucide-react";
-import { useLeaderboard } from "@/lib/club/api";
-import { fmtPoints } from "@/lib/club/labels";
+import { BadgeCheck, Calculator, Crown, Send, X } from "lucide-react";
+import { useAdminControl, useLeaderboard, useMe } from "@/lib/club/api";
+import { atLeast, fmtPoints } from "@/lib/club/labels";
 import { ErrorBox, Loading, PageHead } from "../AppShell";
 
 /** Members see only their own standing and the gap to #1. Staff see the full board. */
 export function StandingPage() {
   const [period, setPeriod] = useState("current");
   const board = useLeaderboard(period);
+  const me = useMe();
+  const admin = atLeast(me.data?.user.accessLevel, "admin");
+  const control = useAdminControl();
+  const [confirming, setConfirming] = useState<{
+    monthKey: string;
+    label: string;
+    memberIds: number[];
+  } | null>(null);
   const d = board.data;
   const full = d?.scope === "full";
   const total = d?.myTotal ?? 0;
@@ -185,7 +193,41 @@ export function StandingPage() {
                       {w.label}
                       {w.total !== null ? ` · ${fmtPoints(w.total)} pts` : ""}
                       {full && !w.official ? " · by points, not confirmed" : ""}
+                      {full && w.official ? " · confirmed" : ""}
                     </span>
+                    {admin &&
+                      (w.official ? (
+                        <button
+                          type="button"
+                          className="link small"
+                          disabled={control.isPending}
+                          onClick={() => {
+                            if (
+                              window.confirm(
+                                `Undo the confirmed winner for ${w.label}? It goes back to "by points".`,
+                              )
+                            )
+                              control.mutate({ action: "rtom_clear", monthKey: w.monthKey });
+                          }}
+                        >
+                          Undo confirmation
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="link small"
+                          style={{ display: "inline-flex", gap: 4, alignItems: "center" }}
+                          onClick={() =>
+                            setConfirming({
+                              monthKey: w.monthKey,
+                              label: w.label,
+                              memberIds: w.memberIds,
+                            })
+                          }
+                        >
+                          <BadgeCheck size={14} /> Confirm winner
+                        </button>
+                      ))}
                   </span>
                 </li>
               ))}
@@ -193,6 +235,91 @@ export function StandingPage() {
           )}
         </aside>
       </div>
+      {confirming && <ConfirmRtom {...confirming} onClose={() => setConfirming(null)} />}
     </>
+  );
+}
+
+/** Admins lock in a finished month's winner, so later edits can't change it. */
+function ConfirmRtom({
+  monthKey,
+  label,
+  memberIds,
+  onClose,
+}: {
+  monthKey: string;
+  label: string;
+  memberIds: number[];
+  onClose: () => void;
+}) {
+  const month = useLeaderboard(monthKey);
+  const save = useAdminControl();
+  const [picked, setPicked] = useState<number[]>(memberIds);
+  const rows = (month.data?.rows ?? []).slice(0, 12);
+  const toggle = (id: number) =>
+    setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Confirm Radiant Toastmaster for ${label}`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <header>
+          <div>
+            <span className="eyebrow">Radiant Toastmaster</span>
+            <h2 className="h2">Confirm {label}</h2>
+          </div>
+          <button type="button" className="iconbtn" aria-label="Close" onClick={onClose}>
+            <X size={18} />
+          </button>
+        </header>
+        <p className="muted" style={{ margin: 0 }}>
+          Pick the announced winner. Once confirmed, later edits to points won't change it. Pick two
+          for a tie.
+        </p>
+        {month.error ? (
+          <ErrorBox error={month.error} />
+        ) : !month.data ? (
+          <Loading height={200} />
+        ) : (
+          <div className="namelist">
+            {rows.map((r) => (
+              <label key={r.memberId} className="switchrow">
+                <input
+                  type="checkbox"
+                  checked={picked.includes(r.memberId)}
+                  onChange={() => toggle(r.memberId)}
+                />
+                <span style={{ flex: 1 }}>
+                  #{r.rank} {r.name}
+                </span>
+                <span className="num muted">{fmtPoints(r.total)} pts</span>
+              </label>
+            ))}
+          </div>
+        )}
+        <footer>
+          <button type="button" className="btn ghost" onClick={onClose}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="btn"
+            disabled={save.isPending || picked.length === 0}
+            onClick={() =>
+              save.mutate(
+                { action: "rtom_confirm", monthKey, memberIds: picked },
+                { onSuccess: onClose },
+              )
+            }
+          >
+            {save.isPending ? "Saving…" : "Confirm winner"}
+          </button>
+        </footer>
+      </div>
+    </div>
   );
 }

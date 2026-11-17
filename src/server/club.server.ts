@@ -22,6 +22,7 @@ import type {
   MeetingRole,
   MemberBadge,
   MemberProfile,
+  MeetingType,
   MemberStatus,
   OutsideActivityType,
   PointsItem,
@@ -229,6 +230,8 @@ interface MeetingRow {
   meeting_date: string | null;
   theme: string | null;
   attendance_recorded: boolean;
+  meeting_type: MeetingType;
+  type_label: string | null;
 }
 interface RoleRow {
   id: number;
@@ -236,6 +239,7 @@ interface RoleRow {
   member_id: number | null;
   role: MeetingRole;
   slot: number | null;
+  guest_name: string | null;
   project_code: string | null;
   path_name: string | null;
   speech_title: string | null;
@@ -251,6 +255,7 @@ export interface ClubData {
   awards: {
     meeting_id: number;
     member_id: number | null;
+    guest_name: string | null;
     award: AwardType;
     award_label: string | null;
   }[];
@@ -294,17 +299,23 @@ export async function loadClubData(): Promise<ClubData> {
     q<MeetingRow[]>(
       db()
         .from("meetings")
-        .select("id, meeting_number, meeting_date, theme, attendance_recorded")
+        .select(
+          "id, meeting_number, meeting_date, theme, attendance_recorded, meeting_type, type_label",
+        )
         .order("meeting_number"),
     ),
     q<ClubData["attendance"]>(db().from("attendance").select("meeting_id, member_id")),
     q<RoleRow[]>(
       db()
         .from("role_entries")
-        .select("id, meeting_id, member_id, role, slot, project_code, path_name, speech_title")
+        .select(
+          "id, meeting_id, member_id, role, slot, guest_name, project_code, path_name, speech_title",
+        )
         .order("id"),
     ),
-    q<ClubData["awards"]>(db().from("awards").select("meeting_id, member_id, award, award_label")),
+    q<ClubData["awards"]>(
+      db().from("awards").select("meeting_id, member_id, guest_name, award, award_label"),
+    ),
     q<ClubData["outside"]>(
       db().from("outside_activities").select("*").order("activity_date", { ascending: false }),
     ),

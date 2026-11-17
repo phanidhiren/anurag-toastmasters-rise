@@ -4,7 +4,10 @@ import {
   Award,
   Calculator,
   CalendarDays,
+  CalendarRange,
   ClipboardPaste,
+  FileBarChart,
+  HeartHandshake,
   Eye,
   EyeOff,
   Footprints,
@@ -63,7 +66,10 @@ const CLUB: NavItem[] = [
   { to: "/dcp", label: "DCP tracker", icon: Award },
 ];
 const VPED: NavItem[] = [
+  { to: "/planner", label: "Meeting planner", icon: CalendarRange, minLevel: "editor" },
   { to: "/paste", label: "Paste Box", icon: ClipboardPaste, minLevel: "editor" },
+  { to: "/checkins", label: "Check-ins", icon: HeartHandshake, minLevel: "editor" },
+  { to: "/reports", label: "Reports", icon: FileBarChart, minLevel: "editor" },
   { to: "/approvals", label: "Approvals", icon: Inbox, minLevel: "admin" },
 ];
 const ADMIN: NavItem[] = [
