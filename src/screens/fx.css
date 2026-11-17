@@ -224,19 +224,7 @@
   height: 100%;
   display: block;
 }
-.trophy-wrap .tag {
-  position: absolute;
-  left: 50%;
-  bottom: 22px;
-  transform: translateX(-50%);
-  white-space: nowrap;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #ffe08a;
-  pointer-events: none;
-}
+
 .hero::before {
   content: "";
   position: absolute;

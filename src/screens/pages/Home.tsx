@@ -139,7 +139,6 @@ function MemberHome() {
           <Suspense fallback={null}>
             <TrophyScene leading={gap === 0 && total > 0} />
           </Suspense>
-          <span className="tag">Tap the trophy</span>
         </div>
       </section>
 
@@ -351,7 +350,6 @@ function StaffOnlyHome({ name }: { name: string }) {
         <Suspense fallback={null}>
           <TrophyScene />
         </Suspense>
-        <span className="tag">Tap the trophy</span>
       </div>
     </section>
   );
