@@ -35,7 +35,8 @@ export type MeetingRole =
   | "chief_judge"
   | "other";
 export type MeetingType = "regular" | "open_house" | "contest" | "cafe" | "online" | "special";
-export type MemberStatus = "active" | "inactive";
+/** active = paid-up; not_renewed = paused until they renew; inactive = left the club. */
+export type MemberStatus = "active" | "not_renewed" | "inactive";
 export type OutsideActivityType =
   | "attended_other_club"
   | "saa"
@@ -117,6 +118,9 @@ export interface AppUser {
   realAccessLevel: AccessLevel;
   memberId: number | null;
   previewingAsMember: boolean;
+  /** Linked member hasn't renewed (or left): no member features until they're active again. */
+  paused: boolean;
+  memberStatus: MemberStatus | null;
 }
 
 export interface PointsItem {

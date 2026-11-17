@@ -1,4 +1,10 @@
-import type { AccessLevel, AwardType, MeetingRole, OutsideActivityType } from "./types";
+import type {
+  AccessLevel,
+  AwardType,
+  MeetingRole,
+  MemberStatus,
+  OutsideActivityType,
+} from "./types";
 
 export const roleLabel: Record<MeetingRole, string> = {
   saa: "SAA",
@@ -54,6 +60,12 @@ export const outsideLabel: Record<OutsideActivityType, string> = {
   contest_chair: "Contest Chair",
   chief_judge: "Chief Judge",
   other: "Other",
+};
+
+export const memberStatusLabel: Record<MemberStatus, string> = {
+  active: "Active",
+  not_renewed: "Not renewed",
+  inactive: "Left the club",
 };
 
 export const PATHWAYS = [

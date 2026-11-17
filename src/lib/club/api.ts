@@ -18,6 +18,20 @@ import {
   submitClaim,
   submitUpdate,
 } from "./api.functions";
+import {
+  decide,
+  getAccess,
+  getActivity,
+  getApprovals,
+  getMeetingDetail,
+  getMeetings,
+  getMemberDetail,
+  getMembers,
+  resolveMeeting,
+  saveAccess,
+  saveMeeting,
+  saveMember,
+} from "./staff.functions";
 
 /** Turns a server error into a sentence a member can read. */
 export function errorText(e: unknown) {
@@ -102,3 +116,57 @@ export const useSetPreview = () => {
     onError: (e) => toast.error(errorText(e)),
   });
 };
+
+// ---------------------------------------------------------------- VP-Ed side (Phase 2a)
+
+export const useMembers = (enabled = true) =>
+  useQuery({ queryKey: ["members"], queryFn: () => getMembers(), enabled });
+export const useMemberDetail = (memberId: number) =>
+  useQuery({
+    queryKey: ["member", memberId],
+    queryFn: () => getMemberDetail({ data: { memberId } }),
+  });
+export const useMeetings = (enabled = true) =>
+  useQuery({ queryKey: ["meetings"], queryFn: () => getMeetings(), enabled });
+export const useMeetingDetail = (meetingNumber: number | null) =>
+  useQuery({
+    queryKey: ["meeting", meetingNumber],
+    queryFn: () => getMeetingDetail({ data: { meetingNumber: meetingNumber! } }),
+    enabled: meetingNumber !== null,
+  });
+export const useApprovals = () =>
+  useQuery({ queryKey: ["approvals"], queryFn: () => getApprovals() });
+export const useAccess = () => useQuery({ queryKey: ["access"], queryFn: () => getAccess() });
+export const useActivity = (before: number | null) =>
+  useQuery({ queryKey: ["activity", before], queryFn: () => getActivity({ data: { before } }) });
+
+const STAFF_REFRESH = [
+  "members",
+  "member",
+  "meetings",
+  "meeting",
+  "approvals",
+  "access",
+  "activity",
+  "leaderboard",
+  "profile",
+  "next",
+  "dcp",
+  "me",
+];
+
+type MemberInput = Parameters<typeof saveMember>[0]["data"];
+type MeetingInput = Parameters<typeof saveMeeting>[0]["data"];
+type ResolveInput = Parameters<typeof resolveMeeting>[0]["data"];
+type DecideInput = Parameters<typeof decide>[0]["data"];
+type AccessInput = Parameters<typeof saveAccess>[0]["data"];
+
+export const useSaveMember = () =>
+  useAction((data: MemberInput) => saveMember({ data }), STAFF_REFRESH);
+export const useSaveMeeting = () =>
+  useAction((data: MeetingInput) => saveMeeting({ data }), STAFF_REFRESH);
+export const useResolveMeeting = () =>
+  useAction((data: ResolveInput) => resolveMeeting({ data }), STAFF_REFRESH);
+export const useDecide = () => useAction((data: DecideInput) => decide({ data }), STAFF_REFRESH);
+export const useSaveAccess = () =>
+  useAction((data: AccessInput) => saveAccess({ data }), STAFF_REFRESH);

@@ -23,7 +23,8 @@ export function WelcomePage() {
     if (!loading && !authUser) navigate({ to: "/", replace: true });
   }, [loading, authUser, navigate]);
   useEffect(() => {
-    if (me.data && me.data.user.accessLevel !== "none") navigate({ to: "/home", replace: true });
+    if (me.data && (me.data.user.accessLevel !== "none" || me.data.user.paused))
+      navigate({ to: "/home", replace: true });
   }, [me.data, navigate]);
   // While waiting, check for approval every 30 seconds.
   const { refetch } = me;

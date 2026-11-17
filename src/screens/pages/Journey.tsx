@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Check, Lock, RotateCcw, Trash2 } from "lucide-react";
 import { useMyProfile, useSaveGoal } from "@/lib/club/api";
 import { fmtDate, fmtPoints, initials } from "@/lib/club/labels";
@@ -6,8 +6,7 @@ import type { MemberProfile } from "@/lib/club/types";
 import { BadgeIcon } from "../parts";
 import { ErrorBox, Loading } from "../AppShell";
 
-const TABS = ["Overview", "Points", "Roles", "Pathway", "Badges"] as const;
-type Tab = (typeof TABS)[number];
+const TABS = ["Overview", "Points", "Roles", "Pathway", "Badges"];
 const CATEGORY_LABELS: Record<string, string> = {
   attendance: "Attendance",
   role: "Roles",
@@ -19,7 +18,6 @@ const CATEGORY_LABELS: Record<string, string> = {
 
 export function JourneyPage() {
   const profile = useMyProfile();
-  const [tab, setTab] = useState<Tab>("Overview");
   if (profile.error) return <ErrorBox error={profile.error} />;
   if (!profile.data) {
     return (
@@ -29,7 +27,22 @@ export function JourneyPage() {
       </>
     );
   }
-  const p = profile.data;
+  return <JourneyView p={profile.data} self />;
+}
+
+/** A member's journey. `self` = the member's own page (goals editable); otherwise a read-only staff view. */
+export function JourneyView({
+  p,
+  self = false,
+  eyebrow,
+  extraTabs,
+}: {
+  p: MemberProfile;
+  self?: boolean;
+  eyebrow?: string;
+  extraTabs?: { label: string; render: () => ReactNode }[];
+}) {
+  const [tab, setTab] = useState<string>(extraTabs?.[0]?.label ?? "Overview");
   const m = p.member;
   const ringDash = Math.round((p.levelProgress.done / p.levelProgress.usual) * 327);
   const meta = [m.pathway, m.pathway ? `Level ${m.currentLevel}` : null, m.yearOfStudy, m.branch]
@@ -43,7 +56,7 @@ export function JourneyPage() {
           {initials(m.fullName)}
         </div>
         <div style={{ flex: "1 1 300px", display: "flex", flexDirection: "column", gap: 8 }}>
-          <span className="eyebrow">Your journey</span>
+          <span className="eyebrow">{eyebrow ?? "Your journey"}</span>
           <h1>{m.fullName}</h1>
           {meta && (
             <span className="muted" style={{ fontSize: 16 }}>
@@ -126,7 +139,7 @@ export function JourneyPage() {
       </section>
 
       <div className="tabs" role="tablist" aria-label="Journey sections">
-        {TABS.map((t) => (
+        {[...(extraTabs ?? []).map((t) => t.label), ...TABS].map((t) => (
           <button
             key={t}
             type="button"
@@ -140,11 +153,12 @@ export function JourneyPage() {
         ))}
       </div>
 
-      {tab === "Overview" && <Overview p={p} />}
+      {tab === "Overview" && <Overview p={p} self={self} />}
       {tab === "Points" && <PointsTab p={p} />}
       {tab === "Roles" && <RolesTab p={p} />}
       {tab === "Pathway" && <PathwayTab p={p} />}
       {tab === "Badges" && <BadgesTab p={p} />}
+      {extraTabs?.find((t) => t.label === tab)?.render()}
     </>
   );
 }
@@ -179,7 +193,13 @@ function StatCards({ p }: { p: MemberProfile }) {
       </article>
       <article className="card stat gold tilt" style={{ animationDelay: ".24s" }}>
         <span>To move up</span>
-        <span className="big">{p.gapToNextRank === null ? "#1" : fmtPoints(p.gapToNextRank)}</span>
+        <span className="big">
+          {p.gapToNextRank === null
+            ? p.points.currentMonthTotal > 0
+              ? "#1"
+              : "–"
+            : fmtPoints(p.gapToNextRank)}
+        </span>
         <span>
           {p.gapToNextRank === null
             ? p.points.currentMonthTotal > 0
@@ -192,7 +212,7 @@ function StatCards({ p }: { p: MemberProfile }) {
   );
 }
 
-function Overview({ p }: { p: MemberProfile }) {
+function Overview({ p, self }: { p: MemberProfile; self: boolean }) {
   const max = Math.max(1, ...p.roleCounts.map((r) => r.count));
   return (
     <>
@@ -241,7 +261,7 @@ function Overview({ p }: { p: MemberProfile }) {
             </div>
           )}
         </section>
-        <Goals p={p} />
+        {self ? <Goals p={p} /> : <GoalsReadOnly p={p} />}
       </div>
       <section className="card">
         <div className="between">
@@ -251,6 +271,31 @@ function Overview({ p }: { p: MemberProfile }) {
         <BadgeGrid p={p} limit={4} />
       </section>
     </>
+  );
+}
+
+function GoalsReadOnly({ p }: { p: MemberProfile }) {
+  return (
+    <section className="card" style={{ flex: "1 1 320px" }}>
+      <h2>Goals this term</h2>
+      {p.goals.length === 0 ? (
+        <p className="empty">No goals set yet.</p>
+      ) : (
+        <ul className="goals">
+          {p.goals.map((g) => (
+            <li
+              key={g.id}
+              className={`goal ${g.status === "achieved" ? "done" : g.status === "dropped" ? "dropped" : ""}`}
+            >
+              <span className="goaltick" style={{ cursor: "default" }} aria-hidden="true">
+                {g.status === "achieved" && <Check size={14} strokeWidth={3.5} />}
+              </span>
+              <span>{g.goal}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

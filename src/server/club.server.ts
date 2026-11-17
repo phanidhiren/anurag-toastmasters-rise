@@ -73,20 +73,35 @@ interface AppUserRow {
   preview_as_member: boolean;
 }
 
-const toAppUser = (r: AppUserRow): AppUser => {
+/**
+ * Turns a stored account into the signed-in user. A plain member whose membership isn't active
+ * (not renewed, or left) is paused: no member features until they're active again. Staff keep
+ * their access level until the owner changes it on the Access page.
+ */
+async function toAppUser(r: AppUserRow): Promise<AppUser> {
+  let memberStatus: MemberStatus | null = null;
+  if (r.member_id) {
+    const m = await q<{ status: MemberStatus }[]>(
+      db().from("members").select("status").eq("id", r.member_id).limit(1),
+    );
+    memberStatus = m[0]?.status ?? null;
+  }
   const canPreview = r.access_level === "owner" || r.access_level === "admin";
   const previewing = canPreview && r.preview_as_member;
+  const paused = r.access_level === "member" && memberStatus !== null && memberStatus !== "active";
   return {
     id: r.id,
     email: r.email,
     displayName: r.display_name,
     avatarUrl: r.avatar_url,
-    accessLevel: previewing ? "member" : r.access_level,
+    accessLevel: paused ? "none" : previewing ? "member" : r.access_level,
     realAccessLevel: r.access_level,
     memberId: r.member_id,
     previewingAsMember: previewing,
+    paused,
+    memberStatus,
   };
-};
+}
 
 /**
  * Finds the ATM Rise account for a signed-in person. People who used the Floot app are linked
@@ -104,7 +119,7 @@ export async function resolveUser(claimsIn: unknown): Promise<AppUser> {
   const byAuth = await q<AppUserRow[]>(
     db().from("app_users").select("*").eq("auth_user_id", claims.sub).limit(1),
   );
-  if (byAuth[0]) return toAppUser(byAuth[0]);
+  if (byAuth[0]) return await toAppUser(byAuth[0]);
   if (!email)
     throw new ClubError(
       "Your sign-in didn't include an email address. Please try again with Google.",
@@ -131,7 +146,7 @@ export async function resolveUser(claimsIn: unknown): Promise<AppUser> {
         .eq("id", existing.id)
         .select("*"),
     );
-    return toAppUser(updated[0] ?? existing);
+    return await toAppUser(updated[0] ?? existing);
   }
 
   const { data, error } = await db()
@@ -149,13 +164,17 @@ export async function resolveUser(claimsIn: unknown): Promise<AppUser> {
     const again = await q<AppUserRow[]>(
       db().from("app_users").select("*").eq("auth_user_id", claims.sub).limit(1),
     );
-    if (again[0]) return toAppUser(again[0]);
+    if (again[0]) return await toAppUser(again[0]);
     throw new ClubError("Couldn't set up your account. Please try again.");
   }
-  return toAppUser((data as AppUserRow[])[0]!);
+  return await toAppUser((data as AppUserRow[])[0]!);
 }
 
 export function requireLevel(user: AppUser, level: AccessLevel) {
+  if (user.paused)
+    throw new ClubError(
+      "Your membership isn't active right now, so this part of ATM Rise is paused.",
+    );
   if (!atLeast(user.accessLevel, level)) throw new ClubError("You don't have access to this.");
 }
 

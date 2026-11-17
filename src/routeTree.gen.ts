@@ -12,14 +12,22 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as WelcomeRouteImport } from './routes/welcome'
+import { Route as AppAccessRouteImport } from './routes/_app/access'
+import { Route as AppActivityRouteImport } from './routes/_app/activity'
+import { Route as AppApprovalsRouteImport } from './routes/_app/approvals'
 import { Route as AppDcpRouteImport } from './routes/_app/dcp'
 import { Route as AppFeedbackRouteImport } from './routes/_app/feedback'
 import { Route as AppHomeRouteImport } from './routes/_app/home'
 import { Route as AppJourneyRouteImport } from './routes/_app/journey'
+import { Route as AppPasteRouteImport } from './routes/_app/paste'
 import { Route as AppPointsRouteImport } from './routes/_app/points'
 import { Route as AppRolesRouteImport } from './routes/_app/roles'
 import { Route as AppStandingRouteImport } from './routes/_app/standing'
 import { Route as AppSubmitRouteImport } from './routes/_app/submit'
+import { Route as AppMeetingsIndexRouteImport } from './routes/_app/meetings.index'
+import { Route as AppMeetingsMeetingNumberRouteImport } from './routes/_app/meetings.$meetingNumber'
+import { Route as AppMembersIndexRouteImport } from './routes/_app/members.index'
+import { Route as AppMembersMemberIdRouteImport } from './routes/_app/members.$memberId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -34,6 +42,21 @@ const WelcomeRoute = WelcomeRouteImport.update({
   id: '/welcome',
   path: '/welcome',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppAccessRoute = AppAccessRouteImport.update({
+  id: '/access',
+  path: '/access',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppActivityRoute = AppActivityRouteImport.update({
+  id: '/activity',
+  path: '/activity',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppApprovalsRoute = AppApprovalsRouteImport.update({
+  id: '/approvals',
+  path: '/approvals',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppDcpRoute = AppDcpRouteImport.update({
   id: '/dcp',
@@ -53,6 +76,11 @@ const AppHomeRoute = AppHomeRouteImport.update({
 const AppJourneyRoute = AppJourneyRouteImport.update({
   id: '/journey',
   path: '/journey',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPasteRoute = AppPasteRouteImport.update({
+  id: '/paste',
+  path: '/paste',
   getParentRoute: () => AppRoute,
 } as any)
 const AppPointsRoute = AppPointsRouteImport.update({
@@ -75,83 +103,152 @@ const AppSubmitRoute = AppSubmitRouteImport.update({
   path: '/submit',
   getParentRoute: () => AppRoute,
 } as any)
+const AppMeetingsIndexRoute = AppMeetingsIndexRouteImport.update({
+  id: '/meetings/',
+  path: '/meetings/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMeetingsMeetingNumberRoute =
+  AppMeetingsMeetingNumberRouteImport.update({
+    id: '/meetings/$meetingNumber',
+    path: '/meetings/$meetingNumber',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppMembersIndexRoute = AppMembersIndexRouteImport.update({
+  id: '/members/',
+  path: '/members/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMembersMemberIdRoute = AppMembersMemberIdRouteImport.update({
+  id: '/members/$memberId',
+  path: '/members/$memberId',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/welcome': typeof WelcomeRoute
+  '/access': typeof AppAccessRoute
+  '/activity': typeof AppActivityRoute
+  '/approvals': typeof AppApprovalsRoute
   '/dcp': typeof AppDcpRoute
   '/feedback': typeof AppFeedbackRoute
   '/home': typeof AppHomeRoute
   '/journey': typeof AppJourneyRoute
+  '/paste': typeof AppPasteRoute
   '/points': typeof AppPointsRoute
   '/roles': typeof AppRolesRoute
   '/standing': typeof AppStandingRoute
   '/submit': typeof AppSubmitRoute
+  '/meetings/$meetingNumber': typeof AppMeetingsMeetingNumberRoute
+  '/members/$memberId': typeof AppMembersMemberIdRoute
+  '/meetings/': typeof AppMeetingsIndexRoute
+  '/members/': typeof AppMembersIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/welcome': typeof WelcomeRoute
+  '/access': typeof AppAccessRoute
+  '/activity': typeof AppActivityRoute
+  '/approvals': typeof AppApprovalsRoute
   '/dcp': typeof AppDcpRoute
   '/feedback': typeof AppFeedbackRoute
   '/home': typeof AppHomeRoute
   '/journey': typeof AppJourneyRoute
+  '/paste': typeof AppPasteRoute
   '/points': typeof AppPointsRoute
   '/roles': typeof AppRolesRoute
   '/standing': typeof AppStandingRoute
   '/submit': typeof AppSubmitRoute
+  '/meetings/$meetingNumber': typeof AppMeetingsMeetingNumberRoute
+  '/members/$memberId': typeof AppMembersMemberIdRoute
+  '/meetings': typeof AppMeetingsIndexRoute
+  '/members': typeof AppMembersIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
   '/welcome': typeof WelcomeRoute
+  '/_app/access': typeof AppAccessRoute
+  '/_app/activity': typeof AppActivityRoute
+  '/_app/approvals': typeof AppApprovalsRoute
   '/_app/dcp': typeof AppDcpRoute
   '/_app/feedback': typeof AppFeedbackRoute
   '/_app/home': typeof AppHomeRoute
   '/_app/journey': typeof AppJourneyRoute
+  '/_app/paste': typeof AppPasteRoute
   '/_app/points': typeof AppPointsRoute
   '/_app/roles': typeof AppRolesRoute
   '/_app/standing': typeof AppStandingRoute
   '/_app/submit': typeof AppSubmitRoute
+  '/_app/meetings/$meetingNumber': typeof AppMeetingsMeetingNumberRoute
+  '/_app/members/$memberId': typeof AppMembersMemberIdRoute
+  '/_app/meetings/': typeof AppMeetingsIndexRoute
+  '/_app/members/': typeof AppMembersIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/welcome'
+    | '/access'
+    | '/activity'
+    | '/approvals'
     | '/dcp'
     | '/feedback'
     | '/home'
     | '/journey'
+    | '/paste'
     | '/points'
     | '/roles'
     | '/standing'
     | '/submit'
+    | '/meetings/$meetingNumber'
+    | '/members/$memberId'
+    | '/meetings/'
+    | '/members/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/welcome'
+    | '/access'
+    | '/activity'
+    | '/approvals'
     | '/dcp'
     | '/feedback'
     | '/home'
     | '/journey'
+    | '/paste'
     | '/points'
     | '/roles'
     | '/standing'
     | '/submit'
+    | '/meetings/$meetingNumber'
+    | '/members/$memberId'
+    | '/meetings'
+    | '/members'
   id:
     | '__root__'
     | '/'
     | '/_app'
     | '/welcome'
+    | '/_app/access'
+    | '/_app/activity'
+    | '/_app/approvals'
     | '/_app/dcp'
     | '/_app/feedback'
     | '/_app/home'
     | '/_app/journey'
+    | '/_app/paste'
     | '/_app/points'
     | '/_app/roles'
     | '/_app/standing'
     | '/_app/submit'
+    | '/_app/meetings/$meetingNumber'
+    | '/_app/members/$memberId'
+    | '/_app/meetings/'
+    | '/_app/members/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -183,6 +280,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WelcomeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/access': {
+      id: '/_app/access'
+      path: '/access'
+      fullPath: '/access'
+      preLoaderRoute: typeof AppAccessRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/activity': {
+      id: '/_app/activity'
+      path: '/activity'
+      fullPath: '/activity'
+      preLoaderRoute: typeof AppActivityRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/approvals': {
+      id: '/_app/approvals'
+      path: '/approvals'
+      fullPath: '/approvals'
+      preLoaderRoute: typeof AppApprovalsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/dcp': {
       id: '/_app/dcp'
       path: '/dcp'
@@ -209,6 +327,13 @@ declare module '@tanstack/react-router' {
       path: '/journey'
       fullPath: '/journey'
       preLoaderRoute: typeof AppJourneyRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/paste': {
+      id: '/_app/paste'
+      path: '/paste'
+      fullPath: '/paste'
+      preLoaderRoute: typeof AppPasteRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/points': {
@@ -239,29 +364,73 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSubmitRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/meetings/': {
+      id: '/_app/meetings/'
+      path: '/meetings'
+      fullPath: '/meetings/'
+      preLoaderRoute: typeof AppMeetingsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/meetings/$meetingNumber': {
+      id: '/_app/meetings/$meetingNumber'
+      path: '/meetings/$meetingNumber'
+      fullPath: '/meetings/$meetingNumber'
+      preLoaderRoute: typeof AppMeetingsMeetingNumberRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/members/': {
+      id: '/_app/members/'
+      path: '/members'
+      fullPath: '/members/'
+      preLoaderRoute: typeof AppMembersIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/members/$memberId': {
+      id: '/_app/members/$memberId'
+      path: '/members/$memberId'
+      fullPath: '/members/$memberId'
+      preLoaderRoute: typeof AppMembersMemberIdRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
 interface AppRouteChildren {
+  AppAccessRoute: typeof AppAccessRoute
+  AppActivityRoute: typeof AppActivityRoute
+  AppApprovalsRoute: typeof AppApprovalsRoute
   AppDcpRoute: typeof AppDcpRoute
   AppFeedbackRoute: typeof AppFeedbackRoute
   AppHomeRoute: typeof AppHomeRoute
   AppJourneyRoute: typeof AppJourneyRoute
+  AppPasteRoute: typeof AppPasteRoute
   AppPointsRoute: typeof AppPointsRoute
   AppRolesRoute: typeof AppRolesRoute
   AppStandingRoute: typeof AppStandingRoute
   AppSubmitRoute: typeof AppSubmitRoute
+  AppMeetingsMeetingNumberRoute: typeof AppMeetingsMeetingNumberRoute
+  AppMembersMemberIdRoute: typeof AppMembersMemberIdRoute
+  AppMeetingsIndexRoute: typeof AppMeetingsIndexRoute
+  AppMembersIndexRoute: typeof AppMembersIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAccessRoute: AppAccessRoute,
+  AppActivityRoute: AppActivityRoute,
+  AppApprovalsRoute: AppApprovalsRoute,
   AppDcpRoute: AppDcpRoute,
   AppFeedbackRoute: AppFeedbackRoute,
   AppHomeRoute: AppHomeRoute,
   AppJourneyRoute: AppJourneyRoute,
+  AppPasteRoute: AppPasteRoute,
   AppPointsRoute: AppPointsRoute,
   AppRolesRoute: AppRolesRoute,
   AppStandingRoute: AppStandingRoute,
   AppSubmitRoute: AppSubmitRoute,
+  AppMeetingsMeetingNumberRoute: AppMeetingsMeetingNumberRoute,
+  AppMembersMemberIdRoute: AppMembersMemberIdRoute,
+  AppMeetingsIndexRoute: AppMeetingsIndexRoute,
+  AppMembersIndexRoute: AppMembersIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

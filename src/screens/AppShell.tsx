@@ -8,6 +8,9 @@ import {
   Eye,
   EyeOff,
   Footprints,
+  History,
+  PauseCircle,
+  ShieldCheck,
   Home,
   Inbox,
   LogOut,
@@ -24,7 +27,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { signOut, useSession } from "@/lib/session";
 import { useMe, useSetPreview } from "@/lib/club/api";
 import { accessLabel, atLeast, initials, isStaff } from "@/lib/club/labels";
-import type { AppUser } from "@/lib/club/types";
+import type { AccessLevel, AppUser } from "@/lib/club/types";
 import "./atm.css";
 import "./app.css";
 
@@ -36,6 +39,7 @@ interface NavItem {
   /** Shown to staff only, marked as coming in the next phase. */
   soon?: boolean;
   staffLabel?: string;
+  minLevel?: AccessLevel;
 }
 
 const ME: NavItem[] = [
@@ -53,13 +57,21 @@ const ME: NavItem[] = [
   { to: "/feedback", label: "Feedback", icon: MessageSquareHeart },
   { to: "/points", label: "How points work", icon: Calculator },
 ];
-const CLUB: NavItem[] = [{ to: "/dcp", label: "DCP tracker", icon: Award }];
-const VPED: NavItem[] = [
-  { to: "#members", label: "Members", icon: Users, soon: true },
-  { to: "#meetings", label: "Meetings", icon: CalendarDays, soon: true },
-  { to: "#paste", label: "Paste Box", icon: ClipboardPaste, soon: true },
-  { to: "#approvals", label: "Approvals", icon: Inbox, soon: true },
+const CLUB: NavItem[] = [
+  { to: "/members", label: "Members", icon: Users, minLevel: "viewer" },
+  { to: "/meetings", label: "Meetings", icon: CalendarDays, minLevel: "viewer" },
+  { to: "/dcp", label: "DCP tracker", icon: Award },
 ];
+const VPED: NavItem[] = [
+  { to: "/paste", label: "Paste Box", icon: ClipboardPaste, minLevel: "editor" },
+  { to: "/approvals", label: "Approvals", icon: Inbox, minLevel: "admin" },
+];
+const ADMIN: NavItem[] = [
+  { to: "/access", label: "Access", icon: ShieldCheck, minLevel: "admin" },
+  { to: "/activity", label: "Activity log", icon: History, minLevel: "admin" },
+];
+const visible = (items: NavItem[], level: AccessLevel) =>
+  items.filter((i) => !i.minLevel || atLeast(level, i.minLevel));
 
 function BrandLink() {
   return (
@@ -148,12 +160,33 @@ export function Sidebar({
       </div>
       <div className="navgroup">
         <span className="navlabel">Club</span>
-        <NavLinks items={CLUB} staff={staff} path={path} onNavigate={onNavigate} />
+        <NavLinks
+          items={visible(CLUB, user.accessLevel)}
+          staff={staff}
+          path={path}
+          onNavigate={onNavigate}
+        />
       </div>
-      {atLeast(user.accessLevel, "editor") && (
+      {visible(VPED, user.accessLevel).length > 0 && (
         <div className="navgroup">
           <span className="navlabel">VP-Ed</span>
-          <NavLinks items={VPED} staff={staff} path={path} />
+          <NavLinks
+            items={visible(VPED, user.accessLevel)}
+            staff={staff}
+            path={path}
+            onNavigate={onNavigate}
+          />
+        </div>
+      )}
+      {visible(ADMIN, user.accessLevel).length > 0 && (
+        <div className="navgroup">
+          <span className="navlabel">Admin</span>
+          <NavLinks
+            items={visible(ADMIN, user.accessLevel)}
+            staff={staff}
+            path={path}
+            onNavigate={onNavigate}
+          />
         </div>
       )}
       <div className="userbox">
@@ -197,6 +230,42 @@ export function Sidebar({
   );
 }
 
+/** Shown to members who haven't renewed (or have left). Their data is kept and comes back when they're active again. */
+function Paused({ name }: { name: string }) {
+  return (
+    <div className="welcome">
+      <header>
+        <BrandLink />
+        <button type="button" className="btn ghost small" onClick={() => signOut()}>
+          <LogOut size={16} /> Sign out
+        </button>
+      </header>
+      <main>
+        <div className="card atm-rise">
+          <span className="stepicon gold">
+            <PauseCircle size={22} />
+          </span>
+          <h1 className="h2" style={{ fontSize: 26 }}>
+            Your membership is paused, {name.split(" ")[0]}
+          </h1>
+          <p className="muted" style={{ margin: 0, lineHeight: 1.6 }}>
+            ATM Rise is for active members of Anurag Toastmasters Club, and your membership isn't
+            active right now. Nothing is lost: your roles, speeches, points and badges are saved,
+            and everything comes back as soon as you renew.
+          </p>
+          <p className="muted" style={{ margin: 0, lineHeight: 1.6 }}>
+            To renew, message the VP-Ed team or the club treasurer. Once they mark you as renewed,
+            just refresh this page.
+          </p>
+          <button type="button" className="btn" onClick={() => window.location.reload()}>
+            I've renewed, check again
+          </button>
+        </div>
+      </main>
+    </div>
+  );
+}
+
 function Splash() {
   return (
     <main
@@ -220,7 +289,8 @@ export function AppShell() {
     if (!loading && !authUser) navigate({ to: "/", replace: true });
   }, [loading, authUser, navigate]);
   useEffect(() => {
-    if (me.data && me.data.user.accessLevel === "none") navigate({ to: "/welcome", replace: true });
+    if (me.data && me.data.user.accessLevel === "none" && !me.data.user.paused)
+      navigate({ to: "/welcome", replace: true });
   }, [me.data, navigate]);
   useEffect(() => setMenuOpen(false), [path]);
 
@@ -241,6 +311,8 @@ export function AppShell() {
       </main>
     );
   }
+  if (me.data?.user.paused)
+    return <Paused name={me.data.member?.displayName ?? me.data.user.displayName} />;
   if (!me.data || me.data.user.accessLevel === "none") return <Splash />;
   const user = me.data.user;
   const tabs = (user.memberId ? ME.slice(0, 4) : ME.slice(0, 1)).map((t) => ({
@@ -350,6 +422,20 @@ export function PageHead({
       {actions}
     </header>
   );
+}
+
+/** Staff-only pages: the server enforces this too, this just shows a friendly message. */
+export function RequireLevel({ level, children }: { level: AccessLevel; children: ReactNode }) {
+  const me = useMe();
+  if (!me.data) return <Loading />;
+  if (!atLeast(me.data.user.accessLevel, level)) {
+    return (
+      <div className="empty">
+        This page is for the VP-Ed team. If you think you should have access, ask the club owner.
+      </div>
+    );
+  }
+  return <>{children}</>;
 }
 
 export function Loading({ height = 300 }: { height?: number }) {
