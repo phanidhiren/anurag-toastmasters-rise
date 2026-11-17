@@ -135,14 +135,12 @@ function MemberHome() {
             </div>
           </div>
         </div>
-        {wide && (
-          <div className="trophy-wrap">
-            <Suspense fallback={null}>
-              <TrophyScene leading={gap === 0 && total > 0} />
-            </Suspense>
-            <span className="tag">Click the trophy</span>
-          </div>
-        )}
+        <div className="trophy-wrap">
+          <Suspense fallback={null}>
+            <TrophyScene leading={gap === 0 && total > 0} />
+          </Suspense>
+          <span className="tag">Tap the trophy</span>
+        </div>
       </section>
 
       <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -310,11 +308,11 @@ function MemberHome() {
 const nextRoleLabel = (role: MeetingRole, slot: number | null) =>
   `${roleLabel[role]}${slot && (role === "speaker" || role === "evaluator") ? ` ${slot}` : ""}`;
 
-/** Room for the 3D trophy beside the hero text (desktop only). */
+/** Wide screens put the 3D trophy beside the hero text; narrower ones show it underneath. */
 function useWide() {
   const [wide, setWide] = useState(false);
   useEffect(() => {
-    const mq = window.matchMedia("(min-width: 1181px)");
+    const mq = window.matchMedia("(min-width: 900px)");
     const on = () => setWide(mq.matches);
     on();
     mq.addEventListener("change", on);
@@ -349,14 +347,12 @@ function StaffOnlyHome({ name }: { name: string }) {
           </Link>
         </div>
       </div>
-      {wide && (
-        <div className="trophy-wrap">
-          <Suspense fallback={null}>
-            <TrophyScene />
-          </Suspense>
-          <span className="tag">Click the trophy</span>
-        </div>
-      )}
+      <div className="trophy-wrap">
+        <Suspense fallback={null}>
+          <TrophyScene />
+        </Suspense>
+        <span className="tag">Tap the trophy</span>
+      </div>
     </section>
   );
 }

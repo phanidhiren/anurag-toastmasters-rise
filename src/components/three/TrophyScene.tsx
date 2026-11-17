@@ -206,6 +206,10 @@ export function TrophyScene({ leading = false }: { leading?: boolean }) {
           const h = el.clientHeight || 1;
           renderer.setSize(w, h, false);
           camera.aspect = w / h;
+          // Narrow stages: step back so the handles stay in frame.
+          const z = camera.aspect < 0.9 ? Math.min(13, (9.6 * 0.9) / camera.aspect) : 9.6;
+          camera.position.set(0, 1.9, z);
+          camera.lookAt(0, 1.55, 0);
           camera.updateProjectionMatrix();
         };
         const ro = new ResizeObserver(resize);
